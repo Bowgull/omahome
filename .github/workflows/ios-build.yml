@@ -34,6 +34,15 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
 
+      - name: Fetch Swift packages (retries GitHub download hiccups)
+        run: |
+          for i in 1 2 3 4; do
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath build \
+              -resolvePackageDependencies && exit 0
+            echo "package fetch failed, try $i of 4"; sleep $((i * 20))
+          done
+          exit 1
+
       - name: Build app (unsigned)
         run: |
           set -o pipefail
