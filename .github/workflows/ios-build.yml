@@ -1,0 +1,63 @@
+# Builds an unsigned Bumi .ipa on a macOS runner (Capacitor 8 needs Xcode 26), for sideloading with a free
+# Apple ID: Sideloadly signs it on the Mac. Copied from Waymark's ios-build.yml.
+# Nothing private is in the build: Aang's address and the pairing key are typed on the phone on first run.
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Capacitor sync
+        run: npx cap sync ios
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Build app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build | tee build.log | grep -E "warning:|error:|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/App.app
+
+      - name: Check the build
+        run: |
+          APP=build/Build/Products/Release-iphoneos/App.app
+          test -d "$APP/PlugIns/BumiActivity.appex" || { echo "lock-screen card missing from the app"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" "$APP/Info.plist"
+          ! grep -rqE "10\.0\.0\.|omashu=[A-Za-z0-9_-]{20}" "$APP" || { echo "a private address or key is in the build"; exit 1; }
+          echo "warnings: $(grep -c 'warning:' build.log || true)"
+
+      - name: Package .ipa
+        run: |
+          mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          (cd out && zip -qr Bumi.ipa Payload && rm -rf Payload && ls -la)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bumi-ipa
+          path: out/Bumi.ipa
+          retention-days: 7
