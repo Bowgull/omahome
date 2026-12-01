@@ -21,6 +21,7 @@ unless widget
     b = c.build_settings
     b['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_id}.OmaHomeActivity"
     b['INFOPLIST_FILE'] = 'OmaHomeActivity/Info.plist'
+    b["PRODUCT_NAME"] = "$(TARGET_NAME)"
     b['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
     b['SWIFT_VERSION'] = '5.0'
     b['TARGETED_DEVICE_FAMILY'] = '1'
