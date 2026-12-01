@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bumi</string>
+	<string>OmaHome</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.bowgull.bumi</string>
+			<string>com.bowgull.omahome</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>bumi</string>
+				<string>omahome</string>
 			</array>
 		</dict>
 	</array>
@@ -43,11 +43,11 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Bumi talks to Aang on your Mac over home Wi-Fi.</string>
+	<string>OmaHome talks to Aang on your Mac over home Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Bumi listens while you hold the mic, to type your WoW chat for you.</string>
+	<string>OmaHome listens while you hold the mic, to type your WoW chat for you.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Bumi turns what you say into WoW chat, on this phone.</string>
+	<string>OmaHome turns what you say into WoW chat, on this phone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

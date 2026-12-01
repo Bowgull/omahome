@@ -17,9 +17,9 @@ MICC = {k: hexc(v) for k, v in {'o':'#241509','H':'#ffffff','L':'#dedad2','g':'#
 RL = ["....ooooo.o.","..oo.....ooo",".o......oooo",".o..........","o...........","o...........","o...........","o..........o",".o........o.",".o........o.","..oo....oo..","....oooo...."]
 RLC = {'o': hexc('#5a4028')}
 for name, rows, pal in (('mic', MIC, MICC), ('reload', RL, RLC)):
-    d = f'BumiActivity/Assets.xcassets/{name}.imageset'; os.makedirs(d, exist_ok=True)
+    d = f'OmaHomeActivity/Assets.xcassets/{name}.imageset'; os.makedirs(d, exist_ok=True)
     for s in (1, 2, 3): png(f'{d}/{name}@{s}x.png', rows, pal, s * (2 if name == 'mic' else 3))
     json.dump({"images": [{"idiom": "universal", "filename": f"{name}@{s}x.png", "scale": f"{s}x"} for s in (1, 2, 3)],
                "info": {"author": "xcode", "version": 1}, "properties": {"preserves-vector-representation": False}}, open(f'{d}/Contents.json', 'w'), indent=1)
-json.dump({"info": {"author": "xcode", "version": 1}}, open('BumiActivity/Assets.xcassets/Contents.json', 'w'), indent=1)
+json.dump({"info": {"author": "xcode", "version": 1}}, open('OmaHomeActivity/Assets.xcassets/Contents.json', 'w'), indent=1)
 print('icons written')

@@ -3,19 +3,19 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Bumi's lock-screen card (mockup 70, i-lock-real): a big gold Talk key and a small parchment Reload key, no text
-// beyond "Talk". Talk opens bumi://talk (Apple only lets recording start with the app open); Reload runs
+// OmaHome's lock-screen card (mockup 70, i-lock-real): a big gold Talk key and a small parchment Reload key, no text
+// beyond "Talk". Talk opens omahome://talk (Apple only lets recording start with the app open); Reload runs
 // ReloadWowIntent without opening the app.
 private let gold = LinearGradient(colors: [Color(red: 1, green: 0.886, blue: 0.627), Color(red: 0.91, green: 0.663, blue: 0.235), Color(red: 0.659, green: 0.392, blue: 0.102)], startPoint: .top, endPoint: .bottom)
 private let parch = Color(red: 0.906, green: 0.847, blue: 0.706)
 private let ink = Color(red: 0.165, green: 0.078, blue: 0.02)
 private let edge = Color(red: 0.227, green: 0.133, blue: 0.071)
 
-struct BumiActivityWidget: Widget {
+struct OmaHomeActivityWidget: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: BumiAttributes.self) { _ in
+        ActivityConfiguration(for: OmaHomeAttributes.self) { _ in
             HStack(spacing: 10) {
-                Link(destination: URL(string: "bumi://talk")!) {
+                Link(destination: URL(string: "omahome://talk")!) {
                     HStack(spacing: 10) {
                         Image("mic").interpolation(.none).resizable().frame(width: 48, height: 46)
                         Text("Talk").font(.system(size: 19, weight: .heavy, design: .rounded)).foregroundStyle(ink)
@@ -39,7 +39,7 @@ struct BumiActivityWidget: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 10) {
-                        Link(destination: URL(string: "bumi://talk")!) {
+                        Link(destination: URL(string: "omahome://talk")!) {
                             Text("Talk").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(ink)
                                 .frame(maxWidth: .infinity, minHeight: 48).background(gold, in: RoundedRectangle(cornerRadius: 14))
                         }
@@ -56,7 +56,7 @@ struct BumiActivityWidget: Widget {
             } minimal: {
                 Image("mic").interpolation(.none).resizable().frame(width: 18, height: 17)
             }
-            .widgetURL(URL(string: "bumi://talk"))
+            .widgetURL(URL(string: "omahome://talk"))
         }
     }
 }

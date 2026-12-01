@@ -1,5 +1,5 @@
 {
-  "name": "bumi",
+  "name": "omahome",
   "private": true,
   "version": "0.1.0",
   "description": "A couch WoW phone remote as an iPhone app (Capacitor shell around a home-network remote page).",

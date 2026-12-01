@@ -3,8 +3,8 @@ import Security
 
 // Where Aang lives and the phone's pairing key. Both come from the pairing link on first run and stay in this
 // phone's Keychain: the repo is public, so no address or key is ever in the code.
-enum BumiStore {
-    private static let service = "com.bowgull.bumi"
+enum OmaHomeStore {
+    private static let service = "com.bowgull.omahome"
 
     static func set(_ value: String, for account: String) {
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]

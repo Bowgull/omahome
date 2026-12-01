@@ -8,12 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		0A84CA282F625448384AAC9E /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59CF93FD7BB0DC1CDE7D5DE /* AppViewController.swift */; };
-		165CF75840133772E5DF69C0 /* BumiAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* BumiAttributes.swift */; };
+		165CF75840133772E5DF69C0 /* OmaHomeAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */; };
 		2CCE470E2210A62E8072D805 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */; };
-		2E4CAFF529A69160F1984F08 /* BumiIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* BumiIntents.swift */; };
+		2E4CAFF529A69160F1984F08 /* OmaHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
-		3020FA8362B9E1BDAE0C62C8 /* BumiActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722462C78B14F45ECBB60CCF /* BumiActivityBundle.swift */; };
-		34F9807B2FFD6D1106235934 /* BumiActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 900F791103809F73D3104273 /* BumiActivityWidget.swift */; };
+		3020FA8362B9E1BDAE0C62C8 /* OmaHomeActivityBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722462C78B14F45ECBB60CCF /* OmaHomeActivityBundle.swift */; };
+		34F9807B2FFD6D1106235934 /* OmaHomeActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 900F791103809F73D3104273 /* OmaHomeActivityWidget.swift */; };
 		3924FDBFEAA6111F638EF32B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C7735FEA3DE263ACB2798BA /* Foundation.framework */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -22,13 +22,13 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
-		5A136D213A7E428F0ED76298 /* BumiStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* BumiStore.swift */; };
-		5D2EB4CBE1A6F39E5FA1EA7F /* BumiAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* BumiAttributes.swift */; };
-		635B8873876FADCAF473E68D /* BumiLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5BB627F79BD06A252705D3D /* BumiLive.swift */; };
-		66B53177D256200A6032AF0B /* BumiIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* BumiIntents.swift */; };
+		5A136D213A7E428F0ED76298 /* OmaHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */; };
+		5D2EB4CBE1A6F39E5FA1EA7F /* OmaHomeAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */; };
+		635B8873876FADCAF473E68D /* OmaHomeLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */; };
+		66B53177D256200A6032AF0B /* OmaHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
-		CBF5F96024A53217845DAFE2 /* BumiStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* BumiStore.swift */; };
-		EE31A559A5E804EBBFF52FDA /* BumiActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E4C33F2EA22A94D0B634FEB4 /* BumiActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CBF5F96024A53217845DAFE2 /* OmaHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */; };
+		EE31A559A5E804EBBFF52FDA /* OmaHomeActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F3AA43688DC61CBD1D5828C7 /* TalkTestController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */; };
 /* End PBXBuildFile section */
 
@@ -38,7 +38,7 @@
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = F73B468F6AC3E35D81585B64;
-			remoteInfo = BumiActivity;
+			remoteInfo = OmaHomeActivity;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -49,7 +49,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				EE31A559A5E804EBBFF52FDA /* BumiActivity.appex in Embed Foundation Extensions */,
+				EE31A559A5E804EBBFF52FDA /* OmaHomeActivity.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -67,17 +67,17 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
-		6F573F295CEE04F5FB5C7460 /* BumiIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiIntents.swift; sourceTree = "<group>"; };
-		722462C78B14F45ECBB60CCF /* BumiActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiActivityBundle.swift; sourceTree = "<group>"; };
-		900F791103809F73D3104273 /* BumiActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiActivityWidget.swift; sourceTree = "<group>"; };
+		6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeIntents.swift; sourceTree = "<group>"; };
+		722462C78B14F45ECBB60CCF /* OmaHomeActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeActivityBundle.swift; sourceTree = "<group>"; };
+		900F791103809F73D3104273 /* OmaHomeActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeActivityWidget.swift; sourceTree = "<group>"; };
 		92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TalkTestController.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
-		A5BB627F79BD06A252705D3D /* BumiLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiLive.swift; sourceTree = "<group>"; };
-		AB914183A4EF45D6A348BD7E /* BumiStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiStore.swift; sourceTree = "<group>"; };
+		A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeLive.swift; sourceTree = "<group>"; };
+		AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeStore.swift; sourceTree = "<group>"; };
 		C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D09C620A8D94C6107A5539DF /* BumiAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BumiAttributes.swift; sourceTree = "<group>"; };
-		E4C33F2EA22A94D0B634FEB4 /* BumiActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BumiActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeAttributes.swift; sourceTree = "<group>"; };
+		E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OmaHomeActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F141FED9CD538E6429D0D571 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F59CF93FD7BB0DC1CDE7D5DE /* AppViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -117,7 +117,7 @@
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 				445A6F0365F94DC8421D52DB /* Frameworks */,
-				77342F4A25F142318E753B98 /* BumiActivity */,
+				77342F4A25F142318E753B98 /* OmaHomeActivity */,
 			);
 			sourceTree = "<group>";
 		};
@@ -125,7 +125,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
-				E4C33F2EA22A94D0B634FEB4 /* BumiActivity.appex */,
+				E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -143,25 +143,25 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				F59CF93FD7BB0DC1CDE7D5DE /* AppViewController.swift */,
-				AB914183A4EF45D6A348BD7E /* BumiStore.swift */,
-				D09C620A8D94C6107A5539DF /* BumiAttributes.swift */,
-				6F573F295CEE04F5FB5C7460 /* BumiIntents.swift */,
-				A5BB627F79BD06A252705D3D /* BumiLive.swift */,
+				AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */,
+				D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */,
+				6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */,
+				A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */,
 				92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
 		};
-		77342F4A25F142318E753B98 /* BumiActivity */ = {
+		77342F4A25F142318E753B98 /* OmaHomeActivity */ = {
 			isa = PBXGroup;
 			children = (
-				722462C78B14F45ECBB60CCF /* BumiActivityBundle.swift */,
-				900F791103809F73D3104273 /* BumiActivityWidget.swift */,
+				722462C78B14F45ECBB60CCF /* OmaHomeActivityBundle.swift */,
+				900F791103809F73D3104273 /* OmaHomeActivityWidget.swift */,
 				F141FED9CD538E6429D0D571 /* Info.plist */,
 				C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */,
 			);
-			name = BumiActivity;
-			path = BumiActivity;
+			name = OmaHomeActivity;
+			path = OmaHomeActivity;
 			sourceTree = "<group>";
 		};
 		BBC9E49B8B80AA760DE5144C /* iOS */ = {
@@ -197,9 +197,9 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
-		F73B468F6AC3E35D81585B64 /* BumiActivity */ = {
+		F73B468F6AC3E35D81585B64 /* OmaHomeActivity */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0F91EB21C1D3552569069AF7 /* Build configuration list for PBXNativeTarget "BumiActivity" */;
+			buildConfigurationList = 0F91EB21C1D3552569069AF7 /* Build configuration list for PBXNativeTarget "OmaHomeActivity" */;
 			buildPhases = (
 				DDB43621DEDFA829EB219CED /* Sources */,
 				9A0D82999F0716E98BD4CEC7 /* Frameworks */,
@@ -209,9 +209,9 @@
 			);
 			dependencies = (
 			);
-			name = BumiActivity;
-			productName = BumiActivity;
-			productReference = E4C33F2EA22A94D0B634FEB4 /* BumiActivity.appex */;
+			name = OmaHomeActivity;
+			productName = OmaHomeActivity;
+			productReference = E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -247,7 +247,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
-				F73B468F6AC3E35D81585B64 /* BumiActivity */,
+				F73B468F6AC3E35D81585B64 /* OmaHomeActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -284,10 +284,10 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				0A84CA282F625448384AAC9E /* AppViewController.swift in Sources */,
-				CBF5F96024A53217845DAFE2 /* BumiStore.swift in Sources */,
-				165CF75840133772E5DF69C0 /* BumiAttributes.swift in Sources */,
-				66B53177D256200A6032AF0B /* BumiIntents.swift in Sources */,
-				635B8873876FADCAF473E68D /* BumiLive.swift in Sources */,
+				CBF5F96024A53217845DAFE2 /* OmaHomeStore.swift in Sources */,
+				165CF75840133772E5DF69C0 /* OmaHomeAttributes.swift in Sources */,
+				66B53177D256200A6032AF0B /* OmaHomeIntents.swift in Sources */,
+				635B8873876FADCAF473E68D /* OmaHomeLive.swift in Sources */,
 				F3AA43688DC61CBD1D5828C7 /* TalkTestController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -296,11 +296,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3020FA8362B9E1BDAE0C62C8 /* BumiActivityBundle.swift in Sources */,
-				34F9807B2FFD6D1106235934 /* BumiActivityWidget.swift in Sources */,
-				5A136D213A7E428F0ED76298 /* BumiStore.swift in Sources */,
-				5D2EB4CBE1A6F39E5FA1EA7F /* BumiAttributes.swift in Sources */,
-				2E4CAFF529A69160F1984F08 /* BumiIntents.swift in Sources */,
+				3020FA8362B9E1BDAE0C62C8 /* OmaHomeActivityBundle.swift in Sources */,
+				34F9807B2FFD6D1106235934 /* OmaHomeActivityWidget.swift in Sources */,
+				5A136D213A7E428F0ED76298 /* OmaHomeStore.swift in Sources */,
+				5D2EB4CBE1A6F39E5FA1EA7F /* OmaHomeAttributes.swift in Sources */,
+				2E4CAFF529A69160F1984F08 /* OmaHomeIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,8 +309,8 @@
 /* Begin PBXTargetDependency section */
 		C33E8C7AFE898A814AFB38E8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			name = BumiActivity;
-			target = F73B468F6AC3E35D81585B64 /* BumiActivity */;
+			name = OmaHomeActivity;
+			target = F73B468F6AC3E35D81585B64 /* OmaHomeActivity */;
 			targetProxy = CFC333D51A9388C1B6776DDE /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -343,7 +343,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BumiActivity/Info.plist;
+				INFOPLIST_FILE = OmaHomeActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -351,7 +351,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.bumi.BumiActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeActivity;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -476,7 +476,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Bumi;
+				INFOPLIST_KEY_CFBundleDisplayName = OmaHome;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -484,7 +484,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
-				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.bumi;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
@@ -499,14 +499,14 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Bumi;
+				INFOPLIST_KEY_CFBundleDisplayName = OmaHome;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.bumi;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
@@ -522,7 +522,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = BumiActivity/Info.plist;
+				INFOPLIST_FILE = OmaHomeActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -530,7 +530,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.bumi.BumiActivity;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeActivity;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -542,7 +542,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0F91EB21C1D3552569069AF7 /* Build configuration list for PBXNativeTarget "BumiActivity" */ = {
+		0F91EB21C1D3552569069AF7 /* Build configuration list for PBXNativeTarget "OmaHomeActivity" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				79A39F1F3556BD614B133144 /* Release */,

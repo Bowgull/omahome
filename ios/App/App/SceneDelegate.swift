@@ -17,8 +17,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
-        // the lock-screen Talk key opens bumi://talk
-        if URLContexts.contains(where: { $0.url.scheme == "bumi" && $0.url.host == "talk" }) { NotificationCenter.default.post(name: .bumiTalk, object: nil) }
+        // the lock-screen Talk key opens omahome://talk
+        if URLContexts.contains(where: { $0.url.scheme == "omahome" && $0.url.host == "talk" }) { NotificationCenter.default.post(name: .omahomeTalk, object: nil) }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

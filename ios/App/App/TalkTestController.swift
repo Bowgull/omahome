@@ -35,8 +35,8 @@ final class TalkTestController: UIViewController {
             info.bottomAnchor.constraint(equalTo: button.topAnchor, constant: -24),
             close.centerXAnchor.constraint(equalTo: view.centerXAnchor), close.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -30)])
         opened = Date()
-        SFSpeechRecognizer.requestAuthorization { s in DispatchQueue.main.async { if s != .authorized { self.info.text = "Speech isn't allowed (Settings > Bumi)" } } }
-        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if !ok { self.info.text = "Microphone isn't allowed (Settings > Bumi)" } } }
+        SFSpeechRecognizer.requestAuthorization { s in DispatchQueue.main.async { if s != .authorized { self.info.text = "Speech isn't allowed (Settings > OmaHome)" } } }
+        AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { if !ok { self.info.text = "Microphone isn't allowed (Settings > OmaHome)" } } }
         // warm the mic as the screen opens, so the first word isn't cut off
         try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
         try? AVAudioSession.sharedInstance().setActive(true)
@@ -67,7 +67,7 @@ final class TalkTestController: UIViewController {
                 if err != nil, self.task != nil { self.finish(final: false) }
             }
         }
-        BumiLog.add("talk: on-device \(r.requiresOnDeviceRecognition)")
+        OmaHomeLog.add("talk: on-device \(r.requiresOnDeviceRecognition)")
     }
 
     private var letGo = Date()
@@ -83,7 +83,7 @@ final class TalkTestController: UIViewController {
         let fw = firstWord.map { String(format: "%.0f", $0.timeIntervalSince(pressed) * 1000) } ?? "-"
         let fin = String(format: "%.0f", Date().timeIntervalSince(letGo) * 1000)
         info.text = "first words \(fw) ms after pressing\ntext done \(fin) ms after letting go\(final ? "" : " (no final, used last words)")\non the phone: \(request?.requiresOnDeviceRecognition == true ? "yes" : "no")"
-        BumiLog.add("talk: \"\(words.text ?? "")\" first \(fw) ms, done \(fin) ms")
+        OmaHomeLog.add("talk: \"\(words.text ?? "")\" first \(fw) ms, done \(fin) ms")
     }
 
     @objc private func done() {
