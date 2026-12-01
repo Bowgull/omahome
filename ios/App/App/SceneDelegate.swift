@@ -12,13 +12,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
-        if connectionOptions.urlContexts.contains(where: { $0.url.host == "talk" }) { AppViewController.pendingTalk = true }
+        // cold start from omahome://talk or omahome://chat/... (lock card, Control Center, an alert): queued for the page
+        for c in connectionOptions.urlContexts { OmaAppPlugin.open(c.url) }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
-        // the lock-screen Talk key opens omahome://talk
-        if URLContexts.contains(where: { $0.url.scheme == "omahome" && $0.url.host == "talk" }) { NotificationCenter.default.post(name: .omahomeTalk, object: nil) }
+        for c in URLContexts { OmaAppPlugin.open(c.url) }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
