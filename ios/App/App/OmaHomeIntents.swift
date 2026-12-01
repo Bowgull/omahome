@@ -15,7 +15,19 @@ struct ReloadWowIntent: LiveActivityIntent {
     }
 }
 
-// A tiny log the spike shows on screen, so every lock-screen tap can be checked afterwards.
+// Control Center's Talk button (iOS 18): opens omahome://talk, the same as the lock card's Talk key, so the app
+// lands in hold-to-talk through OmaApp's `open` event.
+@available(iOS 18.0, *)
+struct OpenTalkIntent: AppIntent {
+    static var title: LocalizedStringResource = "Talk"
+    static var description = IntentDescription("Opens OmaHome ready to talk into WoW chat.")
+    init() {}
+    func perform() async throws -> some IntentResult & OpensIntent {
+        .result(opensIntent: OpenURLIntent(URL(string: "omahome://talk")!))
+    }
+}
+
+// A tiny log the app shows on screen, so every lock-screen tap can be checked afterwards.
 enum OmaHomeLog {
     static func add(_ s: String) {
         let d = UserDefaults.standard

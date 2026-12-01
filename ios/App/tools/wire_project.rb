@@ -6,8 +6,15 @@ project = Xcodeproj::Project.open(File.expand_path('../App.xcodeproj', __dir__))
 app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
 group = project.main_group.find_subpath('App', false) or raise 'no App group'
 
-APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift OmaHomeLive.swift TalkTestController.swift]
+APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift
+               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift]
 SHARED = %w[OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift]
+GONE = %w[OmaHomeLive.swift TalkTestController.swift]   # the spike's files, removed 2026-12-01
+GONE.each do |f|
+  next unless (r = group.files.find { |x| x.path == f })
+  project.targets.each { |t| t.source_build_phase.remove_file_reference(r) }
+  r.remove_from_project
+end
 refs = APP_FILES.to_h { |f| [f, group.files.find { |r| r.path == f } || group.new_reference(f)] }
 refs.each_value { |r| app.add_file_references([r]) unless app.source_build_phase.files_references.include?(r) }
 
@@ -48,5 +55,10 @@ unless widget
   bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
 SHARED.each { |f| r = refs[f]; widget.add_file_references([r]) unless widget.source_build_phase.files_references.include?(r) }
+wg = project.main_group.find_subpath('OmaHomeActivity', false)
+%w[OmaHomeControls.swift].each do |f|
+  r = wg.files.find { |x| x.path == f } || wg.new_reference(f)
+  widget.add_file_references([r]) unless widget.source_build_phase.files_references.include?(r)
+end
 project.save
 puts "wired: App has #{app.source_build_phase.files.count} sources, OmaHomeActivity has #{widget.source_build_phase.files.count}"

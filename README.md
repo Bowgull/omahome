@@ -9,3 +9,9 @@ real haptics, hold-to-talk chat, a lock-screen card with Talk and Reload).
   this repo or the build.
 - `ios/App/tools/wire_project.rb` adds the Swift files and the `OmaHomeActivity` widget to the Xcode project;
   `ios/App/tools/pixpng.py` draws the lock card's pixel icons.
+- `ios/App/tools/appicon.py` re-renders the app icon from Aang's campfire (90x90 art at 11x, nearest-neighbour).
+- `ios/App/tools/omv1_vector.py` prints reference trackpad packets; `tools/omv1check` prints the same from the app's
+  Swift, and the build compares them (bytes identical to Aang's `Laptop.movePacket`).
+- Native plugins (in the app target, see `CONTRACT.md`): `OmaSpeech` (hold-to-talk), `OmaMouse` (UDP fast lane),
+  `OmaApp` (version, sideload expiry, lock card, `open`/`resume`). The lock card and the iOS 18 Control Center
+  buttons share the `OmaHomeActivity` extension.

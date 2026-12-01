@@ -7,8 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		090CB14F1176EC0610B3F5C0 /* OmaSpeechAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EEEC35EEB56CE14C4A929B8 /* OmaSpeechAnalyzer.swift */; };
 		0A84CA282F625448384AAC9E /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59CF93FD7BB0DC1CDE7D5DE /* AppViewController.swift */; };
 		165CF75840133772E5DF69C0 /* OmaHomeAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */; };
+		290A79D019956E318CCA34AC /* OmaMousePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8CE615987BF2A414DAD5FA4 /* OmaMousePlugin.swift */; };
 		2CCE470E2210A62E8072D805 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */; };
 		2E4CAFF529A69160F1984F08 /* OmaHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -24,12 +26,14 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		5A136D213A7E428F0ED76298 /* OmaHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */; };
 		5D2EB4CBE1A6F39E5FA1EA7F /* OmaHomeAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */; };
-		635B8873876FADCAF473E68D /* OmaHomeLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */; };
 		66B53177D256200A6032AF0B /* OmaHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */; };
+		69B3DE9F02C60A2EED35A0C5 /* OmaAppPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F844D874B923F88024FBE50 /* OmaAppPlugin.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		9D782D38D601782135E9EAA7 /* OmaMousePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F3FF1A3B9575B4B6E45F611 /* OmaMousePacket.swift */; };
+		A7A2A12E47599E942620B232 /* OmaHomeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B9D87C69129915978A012A /* OmaHomeControls.swift */; };
 		CBF5F96024A53217845DAFE2 /* OmaHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */; };
 		EE31A559A5E804EBBFF52FDA /* OmaHomeActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		F3AA43688DC61CBD1D5828C7 /* TalkTestController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */; };
+		F20043E3143D1FDD36809196 /* OmaSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84CE81AE33B5E65894DA1E00 /* OmaSpeechPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +62,8 @@
 
 /* Begin PBXFileReference section */
 		0C7735FEA3DE263ACB2798BA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		0F844D874B923F88024FBE50 /* OmaAppPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaAppPlugin.swift; sourceTree = "<group>"; };
+		2F3FF1A3B9575B4B6E45F611 /* OmaMousePacket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaMousePacket.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -69,15 +75,17 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeIntents.swift; sourceTree = "<group>"; };
 		722462C78B14F45ECBB60CCF /* OmaHomeActivityBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeActivityBundle.swift; sourceTree = "<group>"; };
+		7EEEC35EEB56CE14C4A929B8 /* OmaSpeechAnalyzer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaSpeechAnalyzer.swift; sourceTree = "<group>"; };
+		84CE81AE33B5E65894DA1E00 /* OmaSpeechPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaSpeechPlugin.swift; sourceTree = "<group>"; };
 		900F791103809F73D3104273 /* OmaHomeActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeActivityWidget.swift; sourceTree = "<group>"; };
-		92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TalkTestController.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
-		A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeLive.swift; sourceTree = "<group>"; };
 		AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeStore.swift; sourceTree = "<group>"; };
 		C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeAttributes.swift; sourceTree = "<group>"; };
+		D4B9D87C69129915978A012A /* OmaHomeControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeControls.swift; sourceTree = "<group>"; };
 		E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OmaHomeActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E8CE615987BF2A414DAD5FA4 /* OmaMousePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaMousePlugin.swift; sourceTree = "<group>"; };
 		F141FED9CD538E6429D0D571 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F59CF93FD7BB0DC1CDE7D5DE /* AppViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -146,8 +154,11 @@
 				AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */,
 				D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */,
 				6F573F295CEE04F5FB5C7460 /* OmaHomeIntents.swift */,
-				A5BB627F79BD06A252705D3D /* OmaHomeLive.swift */,
-				92A9B3BCE542F52BA21DA6F1 /* TalkTestController.swift */,
+				84CE81AE33B5E65894DA1E00 /* OmaSpeechPlugin.swift */,
+				7EEEC35EEB56CE14C4A929B8 /* OmaSpeechAnalyzer.swift */,
+				E8CE615987BF2A414DAD5FA4 /* OmaMousePlugin.swift */,
+				2F3FF1A3B9575B4B6E45F611 /* OmaMousePacket.swift */,
+				0F844D874B923F88024FBE50 /* OmaAppPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -159,6 +170,7 @@
 				900F791103809F73D3104273 /* OmaHomeActivityWidget.swift */,
 				F141FED9CD538E6429D0D571 /* Info.plist */,
 				C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */,
+				D4B9D87C69129915978A012A /* OmaHomeControls.swift */,
 			);
 			name = OmaHomeActivity;
 			path = OmaHomeActivity;
@@ -287,8 +299,11 @@
 				CBF5F96024A53217845DAFE2 /* OmaHomeStore.swift in Sources */,
 				165CF75840133772E5DF69C0 /* OmaHomeAttributes.swift in Sources */,
 				66B53177D256200A6032AF0B /* OmaHomeIntents.swift in Sources */,
-				635B8873876FADCAF473E68D /* OmaHomeLive.swift in Sources */,
-				F3AA43688DC61CBD1D5828C7 /* TalkTestController.swift in Sources */,
+				F20043E3143D1FDD36809196 /* OmaSpeechPlugin.swift in Sources */,
+				090CB14F1176EC0610B3F5C0 /* OmaSpeechAnalyzer.swift in Sources */,
+				290A79D019956E318CCA34AC /* OmaMousePlugin.swift in Sources */,
+				9D782D38D601782135E9EAA7 /* OmaMousePacket.swift in Sources */,
+				69B3DE9F02C60A2EED35A0C5 /* OmaAppPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -301,6 +316,7 @@
 				5A136D213A7E428F0ED76298 /* OmaHomeStore.swift in Sources */,
 				5D2EB4CBE1A6F39E5FA1EA7F /* OmaHomeAttributes.swift in Sources */,
 				2E4CAFF529A69160F1984F08 /* OmaHomeIntents.swift in Sources */,
+				A7A2A12E47599E942620B232 /* OmaHomeControls.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
