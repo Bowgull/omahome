@@ -15,7 +15,7 @@ enum OmaHomeStore {
         SecItemAdd(add as CFDictionary, nil)
     }
 
-    static func get(_ account: String) -> String? {
+    static func read(_ account: String) -> String? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account,
                                 kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var out: CFTypeRef?
@@ -23,8 +23,8 @@ enum OmaHomeStore {
         return String(data: d, encoding: .utf8)
     }
 
-    static var base: String? { get("base") }
-    static var key: String? { get("key") }
+    static var base: String? { read("base") }
+    static var key: String? { read("key") }
 
     /// "http://host:port/pair/KEY" -> (base, key). Nil if it isn't a pairing link.
     static func parse(pairLink: String) -> (base: String, key: String)? {
