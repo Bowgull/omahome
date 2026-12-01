@@ -23,7 +23,7 @@ public class OmaAppPlugin: CAPPlugin, CAPBridgedPlugin {
         guard url.scheme?.lowercased() == "omahome", let host = url.host, !host.isEmpty else { return nil }
         let rest = url.path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
         let path = ([host] + rest).joined(separator: "/")
-        guard path == "talk" || path.hasPrefix("chat/") else { return nil }
+        guard path == "talk" || path == "updates" || path.hasPrefix("chat/") else { return nil }   // updates: an update alert's tap
         return path
     }
 

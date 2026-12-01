@@ -62,3 +62,16 @@ second, raw dBFS; the page maps −50…−12 → 0…1 with ^0.7, attack 50 ms,
 
 ntfy: Aang posts to `https://ntfy.sh/<topic>`; the topic is a long random name kept in Aang's own config file, never
 in a repo. Tap action URL = `omahome://chat/<kind>/<name>`.
+
+## Added while building (2026-12-01)
+
+- Couch Mode `GET /wow`: the WoW watcher's `wow.json` (game version, out-of-date add-ons) for the Updates page; 404
+  until the watcher has written it.
+- `POST /api/inbox/seen {name}`: marks a whisper thread read. `GET /api/errands/find?q=`: the add sheet's search
+  (items, trainers and skills, quests and places from `omahome-codex.json`).
+- `/api/poll` also carries `inbox` (unread whispers per person), `upd` (the Updates line on Now) and `bagsAt`.
+- Config `words` also carries `letters` (letter names, for spelled-out abbreviations). Phrases come from
+  `GET /api/omahome/words`, fetched only when `words.version` changes.
+- Bags ride the chat strip from OmaChat: `{omashu-bags} <list> <i>/<n> <bag>.<slot>.<id>.<count>,...` (oma-suite
+  branch `omachat-bags`), parsed by Aang like the guild list.
+- `omahome://updates` opens the Updates page (`open {path:'updates'}`), used by update alerts.
