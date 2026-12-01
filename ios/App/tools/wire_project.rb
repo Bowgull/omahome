@@ -1,26 +1,26 @@
 #!/usr/bin/env ruby
-# Wires Bumi's own Swift files and the BumiActivity lock-screen widget into App.xcodeproj (adapted from Waymark's
+# Wires OmaHome's own Swift files and the OmaHomeActivity lock-screen widget into App.xcodeproj (adapted from Waymark's
 # add_widget_target.rb). Safe to run twice. Run from ios/App: ruby tools/wire_project.rb
 require 'xcodeproj'
 project = Xcodeproj::Project.open(File.expand_path('../App.xcodeproj', __dir__))
 app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
 group = project.main_group.find_subpath('App', false) or raise 'no App group'
 
-APP_FILES = %w[AppViewController.swift BumiStore.swift BumiAttributes.swift BumiIntents.swift BumiLive.swift TalkTestController.swift]
-SHARED = %w[BumiStore.swift BumiAttributes.swift BumiIntents.swift]
+APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift OmaHomeLive.swift TalkTestController.swift]
+SHARED = %w[OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift]
 refs = APP_FILES.to_h { |f| [f, group.files.find { |r| r.path == f } || group.new_reference(f)] }
 refs.each_value { |r| app.add_file_references([r]) unless app.source_build_phase.files_references.include?(r) }
 
-app.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'; c.build_settings['INFOPLIST_KEY_CFBundleDisplayName'] = 'Bumi' }
+app.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'; c.build_settings['INFOPLIST_KEY_CFBundleDisplayName'] = 'OmaHome' }
 
-widget = project.targets.find { |t| t.name == 'BumiActivity' }
+widget = project.targets.find { |t| t.name == 'OmaHomeActivity' }
 unless widget
-  widget = project.new_target(:app_extension, 'BumiActivity', :ios, '17.0', nil, :swift)
+  widget = project.new_target(:app_extension, 'OmaHomeActivity', :ios, '17.0', nil, :swift)
   app_id = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_IDENTIFIER']
   widget.build_configurations.each do |c|
     b = c.build_settings
-    b['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_id}.BumiActivity"
-    b['INFOPLIST_FILE'] = 'BumiActivity/Info.plist'
+    b['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_id}.OmaHomeActivity"
+    b['INFOPLIST_FILE'] = 'OmaHomeActivity/Info.plist'
     b['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
     b['SWIFT_VERSION'] = '5.0'
     b['TARGETED_DEVICE_FAMILY'] = '1'
@@ -32,9 +32,9 @@ unless widget
     b['CURRENT_PROJECT_VERSION'] = '1'
     b['MARKETING_VERSION'] = '1.0'
   end
-  wg = project.main_group.find_subpath('BumiActivity', true)
-  wg.set_source_tree('<group>'); wg.set_path('BumiActivity')
-  srcs = %w[BumiActivityBundle.swift BumiActivityWidget.swift].map { |f| wg.new_reference(f) }
+  wg = project.main_group.find_subpath('OmaHomeActivity', true)
+  wg.set_source_tree('<group>'); wg.set_path('OmaHomeActivity')
+  srcs = %w[OmaHomeActivityBundle.swift OmaHomeActivityWidget.swift].map { |f| wg.new_reference(f) }
   wg.new_reference('Info.plist')
   assets = wg.new_reference('Assets.xcassets')
   widget.add_file_references(srcs)
@@ -48,4 +48,4 @@ unless widget
 end
 SHARED.each { |f| r = refs[f]; widget.add_file_references([r]) unless widget.source_build_phase.files_references.include?(r) }
 project.save
-puts "wired: App has #{app.source_build_phase.files.count} sources, BumiActivity has #{widget.source_build_phase.files.count}"
+puts "wired: App has #{app.source_build_phase.files.count} sources, OmaHomeActivity has #{widget.source_build_phase.files.count}"

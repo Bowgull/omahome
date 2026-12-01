@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Bumi</title>
+<title>OmaHome</title>
 <style>html,body{margin:0;height:100%;background:#04060a;color:#f0e2bf;font:600 16px system-ui}
 .c{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}</style>
 </head><body><div class="c" id="m">Lighting the fire…</div>
 <script>
 // The remote lives on Aang (the Mac). The app learns its address from the pairing link on first run
 // (AppViewController asks for it and keeps it on the phone), then opens it here.
-const base = localStorage.getItem('bumi.base');
+const base = localStorage.getItem('omahome.base');
 if (base) location.replace(base + '/'); else document.getElementById('m').textContent = 'Waiting for your pairing link…';
 </script></body></html>

@@ -1,6 +1,6 @@
 {
-  "appId": "com.bowgull.bumi",
-  "appName": "Bumi",
+  "appId": "com.bowgull.omahome",
+  "appName": "OmaHome",
   "webDir": "www",
   "server": { "cleartext": true, "allowNavigation": ["*"] },
   "ios": { "allowsLinkPreview": false, "scrollEnabled": false, "backgroundColor": "#04060a" },

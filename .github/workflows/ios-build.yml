@@ -1,4 +1,4 @@
-# Builds an unsigned Bumi .ipa on a macOS runner (Capacitor 8 needs Xcode 26), for sideloading with a free
+# Builds an unsigned OmaHome .ipa on a macOS runner (Capacitor 8 needs Xcode 26), for sideloading with a free
 # Apple ID: Sideloadly signs it on the Mac. Copied from Waymark's ios-build.yml.
 # Nothing private is in the build: Aang's address and the pairing key are typed on the phone on first run.
 name: iOS build
@@ -45,7 +45,7 @@ jobs:
       - name: Check the build
         run: |
           APP=build/Build/Products/Release-iphoneos/App.app
-          test -d "$APP/PlugIns/BumiActivity.appex" || { echo "lock-screen card missing from the app"; exit 1; }
+          test -d "$APP/PlugIns/OmaHomeActivity.appex" || { echo "lock-screen card missing from the app"; exit 1; }
           /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" "$APP/Info.plist"
           ! grep -rqE "10\.0\.0\.|omashu=[A-Za-z0-9_-]{20}" "$APP" || { echo "a private address or key is in the build"; exit 1; }
@@ -54,10 +54,10 @@ jobs:
       - name: Package .ipa
         run: |
           mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
-          (cd out && zip -qr Bumi.ipa Payload && rm -rf Payload && ls -la)
+          (cd out && zip -qr OmaHome.ipa Payload && rm -rf Payload && ls -la)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bumi-ipa
-          path: out/Bumi.ipa
+          name: omahome-ipa
+          path: out/OmaHome.ipa
           retention-days: 7
