@@ -68,21 +68,23 @@ final class OmaDictation {
                 for try await r in t.results {
                     guard let self else { return }
                     let s = String(r.text.characters)
-                    self.lock.lock()
-                    if r.isFinal { self.finals.append(s); self.guess = "" } else { self.guess = s }
-                    let whole = OmaDictation.join(self.finals + [self.guess])
-                    self.lock.unlock()
+                    let whole: String = self.lock.withLock {
+                        if r.isFinal { self.finals.append(s); self.guess = "" } else { self.guess = s }
+                        return OmaDictation.join(self.finals + [self.guess])
+                    }
                     self.onText?(whole)
                 }
             } catch { /* the plugin keeps the last text it had */ }
         }
         try await a.start(inputSequence: stream)
-        lock.lock()
-        analyzer = a; transcriber = t; format = fmt
-        if closed { lock.unlock(); cont.finish(); return }
-        input = cont
-        let early = waiting; waiting = []
-        lock.unlock()
+        let early: [AVAudioPCMBuffer]? = lock.withLock {
+            analyzer = a; transcriber = t; format = fmt
+            if closed { return nil }
+            input = cont
+            defer { waiting = [] }
+            return waiting
+        }
+        guard let early else { cont.finish(); return }
         for b in early { push(b) }
     }
 
@@ -115,16 +117,20 @@ final class OmaDictation {
 
     /// Let go: no more audio, finish the last words. Returns when the analyzer is done (the plugin stops waiting at 2 s).
     func finish() async {
-        lock.lock(); closed = true; let i = input; input = nil; let a = analyzer; lock.unlock()
+        let (i, a) = close()
         i?.finish()
         do { try await a?.finalizeAndFinishThroughEndOfInput() } catch { await a?.cancelAndFinishNow() }
         _ = await results?.value
     }
 
     func cancel() async {
-        lock.lock(); closed = true; let i = input; input = nil; let a = analyzer; lock.unlock()
+        let (i, a) = close()
         i?.finish(); results?.cancel()
         await a?.cancelAndFinishNow()
+    }
+
+    private func close() -> (AsyncStream<AnalyzerInput>.Continuation?, SpeechAnalyzer?) {
+        lock.withLock { closed = true; defer { input = nil }; return (input, analyzer) }
     }
 
     static func join(_ parts: [String]) -> String {
