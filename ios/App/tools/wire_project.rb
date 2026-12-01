@@ -1,0 +1,51 @@
+#!/usr/bin/env ruby
+# Wires Bumi's own Swift files and the BumiActivity lock-screen widget into App.xcodeproj (adapted from Waymark's
+# add_widget_target.rb). Safe to run twice. Run from ios/App: ruby tools/wire_project.rb
+require 'xcodeproj'
+project = Xcodeproj::Project.open(File.expand_path('../App.xcodeproj', __dir__))
+app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
+group = project.main_group.find_subpath('App', false) or raise 'no App group'
+
+APP_FILES = %w[AppViewController.swift BumiStore.swift BumiAttributes.swift BumiIntents.swift BumiLive.swift TalkTestController.swift]
+SHARED = %w[BumiStore.swift BumiAttributes.swift BumiIntents.swift]
+refs = APP_FILES.to_h { |f| [f, group.files.find { |r| r.path == f } || group.new_reference(f)] }
+refs.each_value { |r| app.add_file_references([r]) unless app.source_build_phase.files_references.include?(r) }
+
+app.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'; c.build_settings['INFOPLIST_KEY_CFBundleDisplayName'] = 'Bumi' }
+
+widget = project.targets.find { |t| t.name == 'BumiActivity' }
+unless widget
+  widget = project.new_target(:app_extension, 'BumiActivity', :ios, '17.0', nil, :swift)
+  app_id = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_IDENTIFIER']
+  widget.build_configurations.each do |c|
+    b = c.build_settings
+    b['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_id}.BumiActivity"
+    b['INFOPLIST_FILE'] = 'BumiActivity/Info.plist'
+    b['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
+    b['SWIFT_VERSION'] = '5.0'
+    b['TARGETED_DEVICE_FAMILY'] = '1'
+    b['CODE_SIGN_STYLE'] = 'Automatic'
+    b['GENERATE_INFOPLIST_FILE'] = 'NO'
+    b['SKIP_INSTALL'] = 'YES'
+    b['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = ''
+    b['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+    b['CURRENT_PROJECT_VERSION'] = '1'
+    b['MARKETING_VERSION'] = '1.0'
+  end
+  wg = project.main_group.find_subpath('BumiActivity', true)
+  wg.set_source_tree('<group>'); wg.set_path('BumiActivity')
+  srcs = %w[BumiActivityBundle.swift BumiActivityWidget.swift].map { |f| wg.new_reference(f) }
+  wg.new_reference('Info.plist')
+  assets = wg.new_reference('Assets.xcassets')
+  widget.add_file_references(srcs)
+  widget.add_resources([assets])
+  app.add_dependency(widget)
+  embed = app.new_copy_files_build_phase('Embed Foundation Extensions')
+  embed.symbol_dst_subfolder_spec = :plug_ins
+  embed.run_only_for_deployment_postprocessing = '0'
+  bf = embed.add_file_reference(widget.product_reference)
+  bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+end
+SHARED.each { |f| r = refs[f]; widget.add_file_references([r]) unless widget.source_build_phase.files_references.include?(r) }
+project.save
+puts "wired: App has #{app.source_build_phase.files.count} sources, BumiActivity has #{widget.source_build_phase.files.count}"
