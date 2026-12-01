@@ -1,6 +1,7 @@
 import AVFoundation
 import Capacitor
 import Foundation
+import QuartzCore
 import Speech
 
 // Hold-to-talk (CONTRACT.md "OmaSpeech"). The page owns the screen; this only listens.
@@ -145,9 +146,10 @@ public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
             d.onText = { [weak self] s in DispatchQueue.main.async { self?.heard(s, hold: h) } }
             dictation = d
             tap.attach { d.feed($0) }
-            Task { [weak self] in
-                do { try await d.start(locale: self?.locale ?? Locale(identifier: "en-US"), hints: hints, model: model) }
-                catch { DispatchQueue.main.async { self?.failed(error, hold: h) } }
+            let l = locale
+            Task {
+                do { try await d.start(locale: l, hints: hints, model: model) }
+                catch { DispatchQueue.main.async { [weak self] in self?.failed(error, hold: h) } }
             }
             OmaHomeLog.add("talk: dictation, \(hints.count) hints, model \(model != nil)")
             call.resolve()
@@ -411,7 +413,7 @@ final class OmaWords {
             try await SFSpeechLanguageModel.prepareCustomLanguageModel(for: asset, clientIdentifier: "com.bowgull.omahome.words", configuration: config)
             fm.createFile(atPath: dir.appendingPathComponent("done").path, contents: Data())
             try? fm.removeItem(at: asset)                                    // only the compiled model is needed now
-            lock.lock(); _model = config; if building == version { building = nil }; lock.unlock()
+            lock.withLock { _model = config; if building == version { building = nil } }
             UserDefaults.standard.set(version, forKey: "omahome.words.version")
             // older versions' models go
             for old in (try? fm.contentsOfDirectory(at: dir.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != version {
@@ -419,7 +421,7 @@ final class OmaWords {
             }
             OmaHomeLog.add(String(format: "words model %@ built: %d phrases, %.0f s", version, seen.count, Date().timeIntervalSince(t0)))
         } catch {
-            lock.lock(); if building == version { building = nil }; lock.unlock()
+            lock.withLock { if building == version { building = nil } }
             OmaHomeLog.add("words model \(version) failed: \(error.localizedDescription)")
         }
     }
