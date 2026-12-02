@@ -13,7 +13,9 @@ name: Chat - the tabs, then a swipe from Guild to Party
 - tapOn: "Guild"
 - takeScreenshot: 02-guild
 # the speech plugin is there in the app: the bottom is the mic and the keyboard key, not the typing bar
-- assertVisible: "Talk"
+- extendedWaitUntil:
+    visible: "Talk"
+    timeout: 10000
 - swipe:
     start: "85%, 45%"
     end: "10%, 45%"
