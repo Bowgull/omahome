@@ -188,7 +188,7 @@ jobs:
 
       - name: The page's console in the real app
         if: always()
-        timeout-minutes: 3
+        timeout-minutes: 15
         continue-on-error: true
         run: |
           # One launch with the app's stdout: Capacitor prints the web view's console there (errors included).
@@ -197,6 +197,12 @@ jobs:
             > "$OUT/logs/app-console.log" 2>&1 &
           sleep 25
           xcrun simctl io "$UDID" screenshot "$OUT/shots/99-console-launch.png" || true
+          # The whisper link on this same launch: the console shows whether the page got OmaApp's open event.
+          ( cd "$OUT/shots" && maestro --device "$UDID" test "$GITHUB_WORKSPACE/.maestro/shared/whisper-link-only.yaml" \
+              --test-output-dir "$OUT/maestro/99-console" ) || true
+          sleep 5
+          # OmaHome's own log (the three-finger log): "open chat/whisper/..." if the link reached the app
+          xcrun simctl spawn "$UDID" defaults read com.bowgull.omahome omahome.log || true
           xcrun simctl terminate "$UDID" com.bowgull.omahome || true
           echo "::group::app console"
           grep -E "⚡|\[(log|warn|error)\]|Error|error" "$OUT/logs/app-console.log" | grep -v "Keyboard\|TO JS undefined" | head -120 || true

@@ -1,0 +1,15 @@
+appId: com.bowgull.omahome
+name: The whisper link on the app as it is (no relaunch), for the console step
+# Used by the workflow's console step: the app was launched with its console captured, so this must not relaunch it.
+---
+- openLink: "omahome://chat/whisper/Hadrik%20Stone"
+- extendedWaitUntil:
+    visible: "Open in.*OmaHome.*"
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- runFlow:
+    file: allow-prompts.yaml
+- takeScreenshot: 99-console-whisper-link
