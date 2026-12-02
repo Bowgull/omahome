@@ -3,7 +3,10 @@ name: Whisper link - an alert opens that thread with the mic ready
 # Speech recognition in the Simulator may not hear anything (no mic on the runner): this checks the thread and the
 # listening panel, not what was recognised.
 ---
-- launchApp
+- launchApp:
+    permissions:
+      microphone: allow
+      speech: allow
 - extendedWaitUntil:
     visible: "WoW home"
     timeout: 60000
@@ -11,10 +14,10 @@ name: Whisper link - an alert opens that thread with the mic ready
 - tapOn:
     text: "Open"
     optional: true
-- tapOn:
-    text: "Allow|OK"
-    optional: true
 - takeScreenshot: 03-link-opened
+# the mic opens at once: on a fresh Simulator iOS may still ask for speech recognition (and the mic) over the page
+- runFlow:
+    file: shared/allow-prompts.yaml
 - extendedWaitUntil:
     visible: "Back to whispers"
     timeout: 20000

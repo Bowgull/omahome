@@ -153,13 +153,19 @@ jobs:
         run: |
           set +e
           FAILED=0
+          one_try() {
+            ( cd "$OUT/shots" && maestro --device "$UDID" test -e PAIR="$PAIR" -e CONTROL="$CONTROL" "$GITHUB_WORKSPACE/.maestro/$1.yaml" \
+                --format junit --output "$OUT/maestro/$2.xml" \
+                --test-output-dir "$OUT/maestro/$2" --debug-output "$OUT/maestro/$2-debug" )
+          }
           run_flow() {
             local flow=$1
             echo "::group::$flow"
-            ( cd "$OUT/shots" && maestro --device "$UDID" test -e PAIR="$PAIR" -e CONTROL="$CONTROL" "$GITHUB_WORKSPACE/.maestro/$flow.yaml" \
-                --format junit --output "$OUT/maestro/$flow.xml" \
-                --test-output-dir "$OUT/maestro/$flow" --debug-output "$OUT/maestro/$flow-debug" )
+            one_try "$flow" "$flow"
             local rc=$?
+            # one more try, as the Playwright suite retries once in CI: Maestro's iOS driver sometimes never comes up
+            # on the runner ("iOS driver not ready in time", "Device became unreachable"; run 46802139213)
+            if [ $rc -ne 0 ]; then echo "::warning::$flow failed, trying once more"; one_try "$flow" "$flow-retry"; rc=$?; fi
             echo "$flow exit $rc"
             [ $rc -ne 0 ] && FAILED=1
             xcrun simctl io "$UDID" screenshot "$OUT/shots/$flow-end.png" > /dev/null 2>&1

@@ -18,8 +18,8 @@ name: Chat - the tabs, then a swipe from Guild to Party
     start: "85%, 45%"
     end: "10%, 45%"
     duration: 400
+# Party's page: the fake laptop's party line
+- extendedWaitUntil:
+    visible: "inv me"
+    timeout: 15000
 - takeScreenshot: 02-swiped
-- assertVisible:
-    text: "Party"
-    selected: true
-    optional: true
