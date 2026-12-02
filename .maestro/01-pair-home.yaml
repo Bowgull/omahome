@@ -1,0 +1,23 @@
+appId: com.bowgull.omahome
+name: First run - paste the pairing link, the remote opens, the WoW home opens
+# PAIR is the runner's fake Aang (http://127.0.0.1:47880/pair/<the dev script's fixed dev key>), passed with -e.
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Pair OmaHome"
+    timeout: 60000
+- takeScreenshot: 01-pair-ask
+- tapOn:
+    text: "http.*pair.*"
+    optional: true
+- inputText: ${PAIR}
+- tapOn: "Pair"
+- runFlow: shared/open-home.yaml
+- takeScreenshot: 01-wow-home
+- assertVisible: "Now"
+- assertVisible: "Chat"
+- assertVisible: "Mouse"

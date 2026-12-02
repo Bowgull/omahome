@@ -1,0 +1,216 @@
+# Layer 2 e2e: the real OmaHome app (Capacitor 8, WKWebView) in the iOS Simulator, driven by Maestro (.maestro/),
+# against a fake laptop + Aang's real remote server on this runner. Modelled on Waymark's ios-sim-test.yml.
+# (Layer 1, the page in Playwright WebKit, is AiVatar's omahome-e2e.yml.)
+#
+# No real data, no real secrets: the repo is public and so are its artifacts.
+# - "Aang" is AiVatar's src/Core/test/omashu-dev.ts (public repo, branch omahome) on 127.0.0.1:47880: the fake laptop
+#   (invented characters and chat, WoW up, the auction house open) and the real remote page and server. Its phone key
+#   is the dev script's own fixed dev key; no word files, no pushes (printed only), Aang's state in a temp file.
+#   Its test-only control door (DEV_CONTROL, 127.0.0.1:47881) lets .maestro/laptop.sh read and set the fake laptop.
+# - The app pairs on first run the way a phone does: the pairing alert, the dev pairing link typed in (01-pair-home).
+#   It lives in the Simulator's Keychain only. No secrets.* are referenced.
+# - ATS: Info.plist already allows plain http on the local network; the step below only makes sure (this runner only).
+#
+# Artifacts (3 days): Maestro screenshots, its report and debug output, the Simulator's app log, the app's console
+# (the page's console as Capacitor prints it), and the fake Aang's log.
+name: iOS Simulator test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PAIR: http://127.0.0.1:47880/pair/dev-phone-key-0123456789abcdef
+  CONTROL: http://127.0.0.1:47881
+  OUT: ${{ github.workspace }}/sim-out
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # The page and the server, as the phone would get them from Aang (only src/Core is needed)
+      - uses: actions/checkout@v4
+        with:
+          repository: Bowgull/AiVatar
+          ref: omahome
+          path: aang
+          sparse-checkout: src/Core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: npm ci
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+          mkdir -p "$OUT/shots" "$OUT/maestro" "$OUT/logs"
+
+      - name: Start the fake Aang (fake laptop + the real remote server)
+        timeout-minutes: 3
+        run: |
+          echo "::group::aang"
+          # Node 24 runs the TypeScript as it is (no build, no libraries).
+          PORT=47880 DEV_CONTROL=47881 CHAT_MS=0 OMAHOME_CODEX= OMAHOME_WORDS= OMAHOME_STATE="$RUNNER_TEMP/omahome-state.json" \
+            nohup node --no-warnings aang/src/Core/test/omashu-dev.ts --ah > "$OUT/logs/aang.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -b "omashu=${PAIR##*/}" "http://127.0.0.1:47880/api/poll?after=0" | jq -e .chat > /dev/null; then break; fi
+            sleep 1
+          done
+          cat "$OUT/logs/aang.log"
+          curl -sf -b "omashu=${PAIR##*/}" "http://127.0.0.1:47880/api/poll?after=0" | jq -c '{fire, game, chat, ah, ahWin, lines: (.lines | length)}'
+          .maestro/laptop.sh state
+          echo "::endgroup::"
+
+      - name: Capacitor sync
+        run: npx cap sync ios
+
+      - name: Allow plain http to localhost (this runner only)
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :NSAppTransportSecurity:NSAllowsLocalNetworking true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" "$PLIST"
+
+      - name: Fetch Swift packages (retries GitHub download hiccups)
+        run: |
+          for i in 1 2 3 4; do
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath build \
+              -resolvePackageDependencies && exit 0
+            echo "package fetch failed, try $i of 4"; sleep $((i * 20))
+          done
+          exit 1
+
+      # Signed "to run locally" (ad hoc, no team, no profile), not unsigned: the pairing lives in the Keychain, and the
+      # Simulator's Keychain refuses an app with no signature at all.
+      - name: Build for the Simulator (ad hoc, no team)
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            build 2>&1 | tee "$OUT/logs/xcodebuild.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP" || { echo "no $APP"; tail -80 "$OUT/logs/xcodebuild.log"; exit 1; }
+          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
+          codesign -dv "$APP" 2>&1 | head -5 || true
+          ls "$APP" | head -30
+
+      - name: Boot an iPhone simulator, install
+        timeout-minutes: 20
+        run: |
+          xcrun simctl list runtimes
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+( Pro)?$"))] | last | .udid')
+          test -n "$UDID" && test "$UDID" != null || { xcrun simctl list devices available; exit 1; }
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl shutdown all || true
+          # Reduce Motion on, as the Playwright suite runs: the runner has no GPU, and the page's moving forest and
+          # waveform hold still with it. It is read at boot, so it goes in before the boot (Waymark, run 39320971646).
+          defaults write "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/com.apple.Accessibility" ReduceMotionEnabled -bool true
+          echo "$(date -u +%T) boot"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          echo "$(date -u +%T) booted"
+          echo "Reduce Motion: $(xcrun simctl spawn "$UDID" defaults read com.apple.Accessibility ReduceMotionEnabled 2>/dev/null || echo '?')"
+          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
+          xcrun simctl install "$UDID" "$APP"
+          echo "$(date -u +%T) installed"
+          # The mic asked for before any flow (speech recognition has no simctl switch; Maestro's launchApp allows it).
+          xcrun simctl privacy "$UDID" grant microphone com.bowgull.omahome || true
+          # The app's own log (OmaHome's plugins, WebKit) for the whole run.
+          nohup xcrun simctl spawn "$UDID" log stream --style compact \
+            --predicate 'process == "App" OR subsystem CONTAINS "capacitor" OR process == "OmaHomeActivity"' \
+            > "$OUT/logs/simulator-app.log" 2>&1 &
+
+      - name: Install Maestro
+        timeout-minutes: 5
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
+      - name: Run the Maestro flows
+        timeout-minutes: 45
+        run: |
+          set +e
+          FAILED=0
+          run_flow() {
+            local flow=$1
+            echo "::group::$flow"
+            ( cd "$OUT/shots" && maestro --device "$UDID" test -e PAIR="$PAIR" -e CONTROL="$CONTROL" "$GITHUB_WORKSPACE/.maestro/$flow.yaml" \
+                --format junit --output "$OUT/maestro/$flow.xml" \
+                --test-output-dir "$OUT/maestro/$flow" --debug-output "$OUT/maestro/$flow-debug" )
+            local rc=$?
+            echo "$flow exit $rc"
+            [ $rc -ne 0 ] && FAILED=1
+            xcrun simctl io "$UDID" screenshot "$OUT/shots/$flow-end.png" > /dev/null 2>&1
+            echo "::endgroup::"
+          }
+          chmod +x .maestro/laptop.sh
+          run_flow 01-pair-home
+          run_flow 02-chat
+          run_flow 03-whisper-link
+          .maestro/laptop.sh reset
+          run_flow 04-mouse-ah
+          # The lever's tap reached the laptop as a swap
+          .maestro/laptop.sh swaps-at-least 1 || { echo "::error::the lever's tap never reached the laptop"; FAILED=1; }
+          .maestro/laptop.sh state
+          .maestro/laptop.sh reset
+          ls -R "$OUT/shots" | head -80
+          exit $FAILED
+
+      - name: The page's console in the real app
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          # One launch with the app's stdout: Capacitor prints the web view's console there (errors included).
+          [ -n "${UDID:-}" ] || exit 0
+          nohup xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.bowgull.omahome \
+            > "$OUT/logs/app-console.log" 2>&1 &
+          sleep 25
+          xcrun simctl io "$UDID" screenshot "$OUT/shots/99-console-launch.png" || true
+          xcrun simctl terminate "$UDID" com.bowgull.omahome || true
+          echo "::group::app console"
+          grep -E "⚡|\[(log|warn|error)\]|Error|error" "$OUT/logs/app-console.log" | head -80 || true
+          echo "::endgroup::"
+
+      - name: Collect simulator logs
+        if: always()
+        continue-on-error: true
+        run: |
+          pkill -f "log stream" || true
+          pkill -f "omashu-dev.ts" || true
+          [ -n "${UDID:-}" ] && xcrun simctl spawn "$UDID" log show --last 90m --style compact \
+            --predicate 'process == "App" OR process == "OmaHomeActivity"' > "$OUT/logs/simulator-app-show.log" 2>&1 || true
+          ls -la "$OUT/logs"
+          # The dev key is public, but nothing private should ever be in these logs.
+          grep -rIlE "sk-ant-|ntfy\.sh/[A-Za-z0-9_-]{20}" "$OUT" && { echo "a key or a topic in the artifacts?"; exit 1; } || true
+
+      - name: Upload screenshots, Maestro report and logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-sim-test
+          path: sim-out/
+          retention-days: 3

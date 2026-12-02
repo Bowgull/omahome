@@ -1,0 +1,15 @@
+appId: com.bowgull.omahome
+name: The campfire is up (paired), WoW's coin opens the WoW home
+# The pairing lives in the Keychain (01-pair-home), so a plain launch opens Aang's remote. The coin shows once the
+# remote has polled and WoW chat is up (a second or two; longer on a busy runner).
+---
+- tapOn:
+    text: "Allow|OK"
+    optional: true
+- extendedWaitUntil:
+    visible: "WoW home"
+    timeout: 60000
+- tapOn: "WoW home"
+- extendedWaitUntil:
+    visible: "Mouse"
+    timeout: 20000
