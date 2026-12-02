@@ -7,6 +7,6 @@ executionOrder:
   continueOnFailure: true
   flowsOrder:
     - 01-pair-home
-    - 02-chat
     - 03-whisper-link
+    - 02-chat
     - 04-mouse-ah
