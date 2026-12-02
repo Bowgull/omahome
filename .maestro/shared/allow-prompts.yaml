@@ -1,0 +1,17 @@
+appId: com.bowgull.omahome
+name: Allow the speech and mic prompts if iOS shows them
+---
+- extendedWaitUntil:
+    visible: "Allow|OK"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Allow|OK"
+    optional: true
+- extendedWaitUntil:
+    visible: "Allow|OK"
+    timeout: 4000
+    optional: true
+- tapOn:
+    text: "Allow|OK"
+    optional: true
