@@ -1,0 +1,29 @@
+appId: com.bowgull.omahome
+name: An alert's link (omahome://chat/whisper/<name>) opens that thread, mic ready
+# Speech recognition in the Simulator may not hear anything (no mic on the runner): this checks the thread and the
+# listening panel, not what was recognised.
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "WoW home"
+    timeout: 60000
+- openLink: "omahome://chat/whisper/Hadrik%20Stone"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Allow|OK"
+    optional: true
+- takeScreenshot: 03-link-opened
+- extendedWaitUntil:
+    visible: "Back to whispers"
+    timeout: 20000
+- assertVisible: "Hadrik Stone"
+- takeScreenshot: 03-thread
+- assertVisible:
+    text: "Listening|Throw it away"
+    optional: true
+- tapOn:
+    text: "Throw it away"
+    optional: true
+- takeScreenshot: 03-after

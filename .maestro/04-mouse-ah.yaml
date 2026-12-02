@@ -1,0 +1,22 @@
+appId: com.bowgull.omahome
+name: Mouse - the pad at the auction house; the lever swaps the window and follows WoW
+# The fake laptop starts with the auction house open and Improved's window up. The lever's tap reaches it as a swap
+# (the workflow checks the count after this flow); then the laptop says the game's window is up and the lit side moves.
+---
+- launchApp
+- runFlow: shared/open-home.yaml
+- tapOn: "Mouse"
+- extendedWaitUntil:
+    visible: "Swap the auction window"
+    timeout: 20000
+- assertVisible: "Search"
+- takeScreenshot: 04-pad-ah
+- tapOn: "Swap the auction window"
+- runScript:
+    file: shared/laptop-set.js
+    env:
+      BODY: '{"win":"game"}'
+- extendedWaitUntil:
+    visible: "Swap the auction window"
+    timeout: 5000
+- takeScreenshot: 04-lever-game

@@ -1,0 +1,12 @@
+# Maestro flows for the iOS Simulator run (.github/workflows/ios-sim-test.yml).
+# The workflow runs each flow on its own, in this order, against the fake laptop + Aang's real remote server on the
+# runner (AiVatar's src/Core/test/omashu-dev.ts --ah); .maestro/laptop.sh reads and sets the fake laptop between them.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-pair-home
+    - 02-chat
+    - 03-whisper-link
+    - 04-mouse-ah

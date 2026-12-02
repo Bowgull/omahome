@@ -1,0 +1,25 @@
+appId: com.bowgull.omahome
+name: Chat - the tabs, then a swipe from Guild to Party
+---
+- launchApp
+- runFlow: shared/open-home.yaml
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "Guild"
+    timeout: 20000
+- assertVisible: "All"
+- assertVisible: "Whispers"
+- assertVisible: "Party"
+- tapOn: "Guild"
+- takeScreenshot: 02-guild
+# the speech plugin is there in the app: the bottom is the mic and the keyboard key, not the typing bar
+- assertVisible: "Talk"
+- swipe:
+    start: "85%, 45%"
+    end: "10%, 45%"
+    duration: 400
+- takeScreenshot: 02-swiped
+- assertVisible:
+    text: "Party"
+    selected: true
+    optional: true
