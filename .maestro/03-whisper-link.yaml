@@ -1,5 +1,5 @@
 appId: com.bowgull.omahome
-name: An alert's link (omahome://chat/whisper/<name>) opens that thread, mic ready
+name: Whisper link - an alert opens that thread with the mic ready
 # Speech recognition in the Simulator may not hear anything (no mic on the runner): this checks the thread and the
 # listening panel, not what was recognised.
 ---
