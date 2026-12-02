@@ -11,9 +11,21 @@ name: Whisper link - an alert opens that thread with the mic ready
     visible: "WoW home"
     timeout: 60000
 - openLink: "omahome://chat/whisper/Hadrik%20Stone"
+# iOS asks "Open in “OmaHome”?" for a link from outside (simctl openurl); it can take a few seconds to show, and left
+# open it covers the app for every later flow (run 46817027152)
+- extendedWaitUntil:
+    visible: "Open in.*OmaHome.*"
+    timeout: 15000
+    optional: true
 - tapOn:
     text: "Open"
     optional: true
+- runFlow:
+    when:
+      visible: "Open in.*OmaHome.*"
+    commands:
+      - tapOn:
+          point: "68%, 54%"
 - takeScreenshot: 03-link-opened
 # the mic opens at once: on a fresh Simulator iOS may still ask for speech recognition (and the mic) over the page
 - runFlow:

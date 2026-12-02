@@ -195,11 +195,6 @@ jobs:
             > "$OUT/logs/app-console.log" 2>&1 &
           sleep 25
           xcrun simctl io "$UDID" screenshot "$OUT/shots/99-console-launch.png" || true
-          # The whisper link straight from simctl (not Maestro's openLink): the console shows whether the page got
-          # OmaApp's open event and what it did with it.
-          xcrun simctl openurl "$UDID" "omahome://chat/whisper/Hadrik%20Stone" || echo "openurl failed"
-          sleep 10
-          xcrun simctl io "$UDID" screenshot "$OUT/shots/99-console-whisper-link.png" || true
           xcrun simctl terminate "$UDID" com.bowgull.omahome || true
           echo "::group::app console"
           grep -E "⚡|\[(log|warn|error)\]|Error|error" "$OUT/logs/app-console.log" | grep -v "Keyboard\|TO JS undefined" | head -120 || true
