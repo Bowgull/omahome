@@ -43,7 +43,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>OmaHome talks to Aang on your Mac over home Wi-Fi.</string>
+	<string>OmaHome talks to Omashu, your couch laptop, over home Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>OmaHome listens while you hold the mic, to type your WoW chat for you.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

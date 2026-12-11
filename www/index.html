@@ -6,7 +6,7 @@
 .c{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}</style>
 </head><body><div class="c" id="m">Lighting the fire…</div>
 <script>
-// The remote lives on Aang (the Mac). The app learns its address from the pairing link on first run
+// The remote lives on Omashu (the couch laptop). The app learns its address from the pairing link on first run
 // (AppViewController asks for it and keeps it on the phone), then opens it here.
 const base = localStorage.getItem('omahome.base');
 if (base) location.replace(base + '/'); else document.getElementById('m').textContent = 'Waiting for your pairing link…';
