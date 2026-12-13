@@ -16,14 +16,22 @@ This file is the only agreement between them. Change it only together. Approved 
 | Call | Does |
 |---|---|
 | `available()` → `{ok, onDevice, engine:'dictation'\|'sf', why?}` | Can we listen on this phone, and with what. |
-| `prepare()` | Asks for mic + speech permission if needed and warms the audio session (called on touch-down). |
 | `setWords({hints:string[], phrases:string[], version:string})` | Once per launch (and when `version` changes). `hints` ≤ 100 (contextual strings). `phrases` (about 40,000, ~1 MB: zones, dungeons, items, NPCs from Polestar Codex) feed the custom language model when the engine supports it; build it in the background and cache it on the phone by `version`, never block the mic on it. |
-| `start()` | Starts listening with the words last set. |
-| `stop()` → `{text, ms}` | Finishes; resolves with the final text. If no final arrives in 2 s, the last partial. `ms` = let-go to result. Hands the audio session back (music resumes). |
-| `cancel()` | Stops, sends nothing, hands audio back. |
+| `begin({id})` | Finger down: take `id` starts (the page makes the ids; they only go up). Answers at once; asks for mic + speech permission if needed. Rejects while another take is still being said. |
+| `end({id})` | Finger up. 0.25 s more audio, then the last words settle. The next `begin` may come straight away. |
+| `drop({id})` | Throw the take away. |
+| `prepare()` `start()` `stop()` → `{text, ms}` `cancel()` | The calls from before: one take without a number, for the page's small mics. `ms` = let-go to result. |
 
-Events (`addListener`): `partial {text}` (whole text so far, never only the newest words), `level {db}` (about 20 a
-second, raw dBFS; the page maps −50…−12 → 0…1 with ^0.7, attack 50 ms, release 300 ms), `ended {reason}`.
+`available()` also says `takes: true` when `begin/end/drop` exist. Events (`addListener`):
+- `state {id, s:'listening'}`: the mic is really open for this take.
+- `partial {id, text}`: the whole text so far, never only the newest words.
+- `level {db}`: about 20 a second, raw dBFS; the page maps −50…−12 → 0…1 with ^0.7, attack 50 ms, release 300 ms.
+- `result {id, state:'said'|'empty'|'failed'|'cancelled', text, ms, why?}`: exactly one per take. If no final words arrive
+  in 2 s, the last partial. `why:'interrupted'` = a call or the app going away cut it off: the page shows it, never sends it.
+- `ended {reason}`: the calls from before only.
+
+Takes may overlap (one recording, one finishing); at most two recognizers run at once, a third take records and waits.
+The mic stays awake 10 s after a take, so the orange dot stays on that long.
 
 ## OmaMouse (fast lane)
 

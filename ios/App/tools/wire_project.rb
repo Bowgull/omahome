@@ -7,7 +7,7 @@ app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
 group = project.main_group.find_subpath('App', false) or raise 'no App group'
 
 APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift
-               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift]
+               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaTake.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift]
 SHARED = %w[OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift]
 GONE = %w[OmaHomeLive.swift TalkTestController.swift]   # the spike's files, removed 2026-12-01
 GONE.each do |f|

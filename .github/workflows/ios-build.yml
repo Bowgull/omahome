@@ -40,6 +40,11 @@ jobs:
           swiftc App/OmaMousePacket.swift tools/omv1check/main.swift -o "$RUNNER_TEMP/omv1check"
           diff <("$RUNNER_TEMP/omv1check") <(python3 tools/omv1_vector.py) && echo "OMV1 packets match"
 
+      - name: Hold-to-talk rules (two quick presses, nothing lost)
+        working-directory: ios/App
+        run: |
+          swiftc App/OmaTake.swift tools/takecheck/main.swift -o "$RUNNER_TEMP/takecheck" && "$RUNNER_TEMP/takecheck"
+
       - name: Fetch Swift packages (retries GitHub download hiccups)
         run: |
           for i in 1 2 3 4; do

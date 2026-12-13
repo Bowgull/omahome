@@ -3,47 +3,65 @@ import Capacitor
 import Foundation
 import QuartzCore
 import Speech
+import UIKit
 
 // Hold-to-talk (CONTRACT.md "OmaSpeech"). The page owns the screen; this only listens.
 // iOS 26: SpeechAnalyzer + DictationTranscriber (OmaSpeechAnalyzer.swift). iOS 17/18: SFSpeechRecognizer on the phone.
-// One mic tap feeds the recognizer and the level meter. prepare() (touch-down) wakes the audio session and the mic and
-// keeps the last 0.4 s, so the first word isn't cut off; stop() and cancel() hand the audio back so music resumes.
+// Every press is a numbered take (OmaTake.swift): begin(id) when the finger lands, end(id) when it lifts, drop(id) to
+// throw it away, and exactly one "result" for each. Takes may overlap: the next one records while the last one finishes.
+// The mic stays awake 10 s after a take, so the next press starts at once, and keeps the last 0.4 s, so the first word
+// isn't cut off. prepare/start/stop/cancel (one take, no number) stay for the page's small mics.
 @objc(OmaSpeechPlugin)
 public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "OmaSpeechPlugin"
     public let jsName = "OmaSpeech"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWords", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "begin", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "drop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
     ]
 
+    private static let tail = 0.25, finalWait = 2.0, warmFor = 10.0, closeWait = 4.0
+
     private let locale = Locale(identifier: "en-US")
     private lazy var recognizer = SFSpeechRecognizer(locale: locale)
-    private let engine = AVAudioEngine()
-    private let tap = OmaMicTap()
-    private var sessionOn = false
+    private let mic = OmaMic()
 
-    // the hold in progress (main thread only)
-    private var hold = 0                                  // every hold gets a number; late callbacks from older ones are ignored
-    private var listening = false
-    private var text = ""                                 // the whole text so far
-    private var sfRequest: SFSpeechAudioBufferRecognitionRequest?
-    private var sfTask: SFSpeechRecognitionTask?
-    private var sfKept = ""                               // iOS 17/18.0 forget earlier words after a pause: keep them here
-    private var sfLast = ""
-    private var dictation: AnyObject?                     // OmaDictation on iOS 26
-    private var stopCall: CAPPluginCall?
-    private var letGo = Date()
-
-    private var warmth = 0                                // a prepare() with no hold after it lets the mic go after 8 s
+    /// What belongs to one take besides its place in the book.
+    private final class Rec {
+        let audio = OmaTakeAudio<AVAudioPCMBuffer>(early: [])
+        var listening = false                                 // the mic reached this take
+        var letGo: Date?
+        var why: String?
+        var dictation: AnyObject?                             // OmaDictation on iOS 26
+        var request: SFSpeechAudioBufferRecognitionRequest?
+        var task: SFSpeechRecognitionTask?
+        var kept = "", last = ""                              // iOS 17/18.0 forget earlier words after a pause: keep them here
+        var slotOpen = false
+        var stopCall: CAPPluginCall?                          // the old stop()
+    }
+    // everything below: main thread only
+    private var recs: [Double: Rec] = [:]
+    private var book: OmaTakeBook = { if #available(iOS 26.0, *) { return OmaTakeBook(slots: 2) } else { return OmaTakeBook(slots: 1) } }()
+    private var warmth = 0
+    private var oldId = 0.0, oldText = ""                     // the old calls use numbers below zero
 
     override public func load() {
-        tap.onLevel = { [weak self] db in self?.notifyListeners("level", data: ["db": db]) }
+        mic.onLevel = { [weak self] db in DispatchQueue.main.async { self?.notifyListeners("level", data: ["db": db]) } }
         OmaWords.shared.locale = locale
+        let c = NotificationCenter.default
+        c.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let t = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, t == AVAudioSession.InterruptionType.began.rawValue else { return }
+            self?.cutOff("interrupted")
+        }
+        c.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.cutOff("interrupted") }
+        c.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in self?.cutOff("interrupted"); self?.mic.rebuild() }
     }
 
     // MARK: calls
@@ -54,31 +72,18 @@ public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
             let l = locale
             Task {
                 let ok = await OmaDictation.supported(l)
-                if ok { Task { try? await OmaDictation.ensureModel(l) } }   // fetch the model before the first hold
-                call.resolve(ok ? ["ok": true, "onDevice": true, "engine": "dictation"]
-                                : ["ok": false, "onDevice": true, "engine": "dictation", "why": "English (US) speech isn't on this phone"])
+                if ok { Task { await OmaDictation.warmUp(l, model: OmaWords.shared.model) } }   // the model is fetched and loaded before the first hold
+                call.resolve(ok ? ["ok": true, "onDevice": true, "engine": "dictation", "takes": true]
+                                : ["ok": false, "onDevice": true, "engine": "dictation", "takes": true, "why": "English (US) speech isn't on this phone"])
             }
             return
         }
         #endif
-        guard let r = recognizer else { call.resolve(["ok": false, "onDevice": false, "engine": "sf", "why": "no English (US) recognizer"]); return }
-        var out: [String: Any] = ["ok": r.isAvailable && r.supportsOnDeviceRecognition, "onDevice": r.supportsOnDeviceRecognition, "engine": "sf"]
+        guard let r = recognizer else { call.resolve(["ok": false, "onDevice": false, "engine": "sf", "takes": true, "why": "no English (US) recognizer"]); return }
+        var out: [String: Any] = ["ok": r.isAvailable && r.supportsOnDeviceRecognition, "onDevice": r.supportsOnDeviceRecognition, "engine": "sf", "takes": true]
         if !r.isAvailable { out["why"] = "speech recognition is busy or off" }
         else if !r.supportsOnDeviceRecognition { out["why"] = "this phone can't recognise speech offline" }
         call.resolve(out)
-    }
-
-    @objc func prepare(_ call: CAPPluginCall) {
-        warm { [weak self] why in
-            if let why { call.reject(why); return }
-            call.resolve()
-            guard let self else { return }
-            self.warmth += 1
-            let w = self.warmth
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
-                if self.warmth == w, !self.listening, self.stopCall == nil { self.coolDown() }
-            }
-        }
     }
 
     /// Once per launch: the hints go to every hold; the phrases become the custom language model, built in the
@@ -91,186 +96,193 @@ public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["model": OmaWords.shared.model != nil])
     }
 
-    @objc func start(_ call: CAPPluginCall) {
-        warm { [weak self] why in
-            guard let self else { return }
+    @objc func begin(_ call: CAPPluginCall) {
+        guard let id = call.getDouble("id"), id > 0 else { call.reject("no take number"); return }
+        DispatchQueue.main.async { self.open(id) ? call.resolve() : call.reject("already listening") }
+    }
+    @objc func end(_ call: CAPPluginCall) {
+        guard let id = call.getDouble("id") else { call.reject("no take number"); return }
+        DispatchQueue.main.async { self.letGo(id); call.resolve() }
+    }
+    @objc func drop(_ call: CAPPluginCall) {
+        guard let id = call.getDouble("id") else { call.reject("no take number"); return }
+        DispatchQueue.main.async { self.throwAway(id); call.resolve() }
+    }
+
+    // the calls from before: one take, no number
+    @objc func prepare(_ call: CAPPluginCall) {
+        askPermissions { why in
             if let why { call.reject(why); return }
-            self.begin(hints: OmaWords.shared.hints, model: OmaWords.shared.model, call: call)
+            self.mic.on { why in DispatchQueue.main.async { if let why { call.reject(why) } else { self.coolLater(); call.resolve() } } }
         }
     }
-
+    @objc func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.recs[self.oldId] != nil { self.throwAway(self.oldId) }
+            self.oldId -= 1; self.oldText = ""
+            self.open(self.oldId) ? call.resolve() : call.reject("already listening")
+        }
+    }
     @objc func stop(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { [weak self] in
+        DispatchQueue.main.async {
+            guard let r = self.recs[self.oldId], r.stopCall == nil else { call.resolve(["text": self.oldText, "ms": 0]); return }
+            r.stopCall = call; self.letGo(self.oldId)
+        }
+    }
+    @objc func cancel(_ call: CAPPluginCall) { DispatchQueue.main.async { self.throwAway(self.oldId); call.resolve() } }
+
+    // MARK: a take, from finger down to its one result
+
+    private func open(_ id: Double) -> Bool {
+        guard book.begin(id) else { return false }
+        let r = Rec(); recs[id] = r; warmth += 1
+        askPermissions { [weak self] why in
             guard let self else { return }
-            guard self.listening else { self.coolDown(); call.resolve(["text": self.text, "ms": 0]); return }
-            self.letGo = Date()
-            self.stopCall = call
-            let h = self.hold
-            self.tap.sink = nil                                     // no more audio
-            if let r = self.sfRequest { r.endAudio() }
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, *), let d = self.dictation as? OmaDictation {
-                Task { await d.finish(); DispatchQueue.main.async { if self.hold == h { self.finish("stopped") } } }
-            }
-            #endif
-            // the final result can fail to come: after 2 s use the last words
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if self.hold == h { self.finish("stopped") } }
+            if let why { self.done(id, "failed", why: why); return }
+            self.mic.on { why in DispatchQueue.main.async {
+                if let why { self.done(id, "failed", why: why); return }
+                guard self.recs[id] === r, r.letGo == nil else { self.coolLater(); return }   // let go before the mic was open
+                // the last take's audio ends where this one's begins: no word lands in both
+                self.mic.attach(r.audio); for (k, o) in self.recs where k != id { o.audio.end() }
+                r.listening = true
+                if id > 0 { self.notifyListeners("state", data: ["id": id, "s": "listening"]) }
+                self.pump()
+            } }
+        }
+        return true
+    }
+
+    private func letGo(_ id: Double) {
+        guard let r = recs[id], r.letGo == nil else { return }
+        r.letGo = Date()
+        if !r.listening { done(id, "empty"); return }
+        book.set(id, .tail)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.tail) { [weak self] in
+            guard let self, self.recs[id] === r else { return }
+            self.mic.detach(r.audio); r.audio.end(); self.book.set(id, .finishing); self.coolLater()
+            // the final words can fail to come: then the last ones heard are used
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.finalWait) { if self.recs[id] === r { self.done(id, "said", why: "late") } }
         }
     }
 
-    @objc func cancel(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            let was = self.listening
-            self.tearDown()
-            if let c = self.stopCall { self.stopCall = nil; c.resolve(["text": "", "ms": 0]) }
-            self.coolDown()
-            if was { self.notifyListeners("ended", data: ["reason": "cancelled"]) }
-            call.resolve()
+    private func throwAway(_ id: Double) { if recs[id] != nil { done(id, "cancelled") } }
+
+    /// A call, Siri, the app going away: the take being said ends here. The page shows its words but doesn't send them.
+    private func cutOff(_ why: String) {
+        if let id = book.capturing, let r = recs[id] {
+            r.why = why; mic.detach(r.audio); r.audio.end(); book.set(id, .finishing); r.letGo = Date()
+            if r.listening { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if self.recs[id] === r { self.done(id, "said") } } } else { done(id, "empty") }
         }
+        warmth += 1; mic.off()
     }
 
-    // MARK: listening
+    /// Exactly one result for a take, then everything of it is closed.
+    private func done(_ id: Double, _ state: String, why: String? = nil) {
+        guard let r = recs[id], let text = book.finish(id) else { return }
+        recs[id] = nil
+        mic.detach(r.audio); r.audio.end()
+        var out: [String: Any] = ["state": state == "said" && text.isEmpty ? "empty" : state, "text": state == "cancelled" ? "" : text,
+                                  "ms": Int(Date().timeIntervalSince(r.letGo ?? Date()) * 1000)]
+        if let w = r.why ?? why { out["why"] = w }
+        if id > 0 { out["id"] = id; notifyListeners("result", data: out) }
+        else {
+            oldText = state == "cancelled" ? "" : text
+            r.stopCall?.resolve(["text": oldText, "ms": out["ms"] ?? 0])
+            notifyListeners("ended", data: ["reason": state == "failed" ? "error: \(why ?? "")" : state == "cancelled" ? "cancelled" : "stopped"])
+        }
+        OmaHomeLog.add("talk: \(out["state"] ?? "") \(text.count) chars, \(out["ms"] ?? 0) ms after letting go\(why.map { ", " + $0 } ?? "")")
+        close(r); coolLater()
+    }
 
-    private func begin(hints: [String], model: SFSpeechLanguageModel.Configuration?, call: CAPPluginCall) {
-        warmth += 1
-        if listening { tearDown() }
-        if let c = stopCall { stopCall = nil; c.resolve(["text": text, "ms": 0]) }
-        hold += 1
-        let h = hold
-        listening = true; text = ""; sfKept = ""; sfLast = ""
+    // MARK: recognizers
 
+    /// Gives waiting takes a recognizer while there is room.
+    private func pump() { while let id = book.nextForSlot() { if let r = recs[id] { r.slotOpen = true; recognise(id, r) } else { book.slotFreed() } } }
+    private func slotDone(_ r: Rec) { if r.slotOpen { r.slotOpen = false; book.slotFreed(); pump() } }
+
+    private func recognise(_ id: Double, _ r: Rec) {
+        let hints = OmaWords.shared.hints, model = OmaWords.shared.model
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            let d = OmaDictation()
-            d.onText = { [weak self] s in DispatchQueue.main.async { self?.heard(s, hold: h) } }
-            dictation = d
-            tap.attach { d.feed($0) }
             let l = locale
-            Task {
-                do { try await d.start(locale: l, hints: hints, model: model) }
-                catch { DispatchQueue.main.async { [weak self] in self?.failed(error, hold: h) } }
+            let d = OmaDictation(); r.dictation = d
+            d.onText = { [weak self] s in DispatchQueue.main.async { self?.heard(id, s) } }
+            Task { [weak self] in
+                var bad: Error?
+                do { try await d.run(audio: r.audio, locale: l, hints: hints, model: model) } catch { bad = error }
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if let bad, self.recs[id] === r {
+                        OmaHomeLog.add("talk error: \(bad.localizedDescription)")
+                        self.done(id, self.book.text(id).isEmpty ? "failed" : "said", why: bad.localizedDescription)
+                    } else if self.recs[id] === r { self.done(id, "said") }
+                    self.slotDone(r)
+                }
             }
-            OmaHomeLog.add("talk: dictation, \(hints.count) hints, model \(model != nil)")
-            call.resolve()
             return
         }
         #endif
-
-        guard let rec = recognizer, rec.isAvailable else { listening = false; call.reject("speech recognition isn't available"); return }
-        let r = SFSpeechAudioBufferRecognitionRequest()
-        r.shouldReportPartialResults = true
-        r.requiresOnDeviceRecognition = rec.supportsOnDeviceRecognition
-        r.addsPunctuation = false
-        r.contextualStrings = hints
-        if let model, r.requiresOnDeviceRecognition { r.customizedLanguageModel = model }
-        sfRequest = r
-        sfTask = rec.recognitionTask(with: r) { [weak self] res, err in
+        guard let rec = recognizer, rec.isAvailable else { done(id, "failed", why: "speech recognition isn't available"); slotDone(r); return }
+        let q = SFSpeechAudioBufferRecognitionRequest()
+        q.shouldReportPartialResults = true
+        q.requiresOnDeviceRecognition = rec.supportsOnDeviceRecognition
+        q.addsPunctuation = false
+        q.contextualStrings = hints
+        if let model, q.requiresOnDeviceRecognition { q.customizedLanguageModel = model }
+        r.request = q
+        r.task = rec.recognitionTask(with: q) { [weak self] res, err in
             DispatchQueue.main.async {
-                guard let self, self.hold == h, self.listening else { return }
-                if let res {
-                    self.heardSF(res.bestTranscription.formattedString, hold: h)
-                    if res.isFinal { self.finish("stopped") }
-                } else if let err {
-                    if self.stopCall != nil { self.finish("stopped") } else { self.failed(err, hold: h) }
-                }
+                guard let self else { return }
+                if let res, self.recs[id] === r { self.heardSF(id, r, res.bestTranscription.formattedString) }
+                guard err != nil || res?.isFinal == true else { return }
+                if self.recs[id] === r { self.done(id, err != nil && r.letGo == nil && self.book.text(id).isEmpty ? "failed" : "said", why: err?.localizedDescription) }
+                self.slotDone(r)
             }
         }
-        tap.attach { r.append($0) }
-        OmaHomeLog.add("talk: sf on-device \(r.requiresOnDeviceRecognition), \(hints.count) hints, model \(model != nil)")
-        call.resolve()
+        r.audio.read({ q.append($0) }, end: { q.endAudio() })
     }
 
     /// iOS 17 and 18.0 on the phone: after a pause the next partial starts over without the earlier words.
     /// When the new partial is not a continuation of the last one, keep the last one in front of it.
-    private func heardSF(_ s: String, hold h: Int) {
-        let last = sfLast.lowercased(), now = s.lowercased()
-        if !sfLast.isEmpty, !now.hasPrefix(String(last.prefix(max(1, min(last.count, 6))))), now.count < last.count {
-            sfKept = OmaSpeechPlugin.join([sfKept, sfLast])
+    private func heardSF(_ id: Double, _ r: Rec, _ s: String) {
+        let last = r.last.lowercased(), now = s.lowercased()
+        if !r.last.isEmpty, !now.hasPrefix(String(last.prefix(max(1, min(last.count, 6))))), now.count < last.count {
+            r.kept = OmaSpeechPlugin.join([r.kept, r.last])
         }
-        sfLast = s
-        heard(OmaSpeechPlugin.join([sfKept, s]), hold: h)
+        r.last = s
+        heard(id, OmaSpeechPlugin.join([r.kept, s]))
     }
 
-    private func heard(_ s: String, hold h: Int) {
-        guard hold == h, listening, s != text else { return }
-        text = s
-        notifyListeners("partial", data: ["text": s])
+    private func heard(_ id: Double, _ s: String) {
+        guard recs[id] != nil, book.heard(id, s) else { return }
+        notifyListeners("partial", data: id > 0 ? ["id": id, "text": s] : ["text": s])
     }
 
-    private func failed(_ e: Error, hold h: Int) {
-        guard hold == h, listening else { return }
-        OmaHomeLog.add("talk error: \(e.localizedDescription)")
-        if stopCall != nil { finish("stopped"); return }
-        tearDown(); coolDown()
-        notifyListeners("ended", data: ["reason": "error: \(e.localizedDescription)"])
-    }
-
-    private func finish(_ reason: String) {
-        guard listening else { return }
-        let ms = Int(Date().timeIntervalSince(letGo) * 1000)
-        let call = stopCall; stopCall = nil
-        tearDown(); coolDown()
-        call?.resolve(["text": text, "ms": ms])
-        notifyListeners("ended", data: ["reason": reason])
-        OmaHomeLog.add("talk: \(text.count) chars, \(ms) ms after letting go")
-    }
-
-    private func tearDown() {
-        listening = false
-        hold += 1
-        tap.sink = nil
-        sfTask?.cancel(); sfTask = nil
-        sfRequest?.endAudio(); sfRequest = nil
+    /// Closes what is left of a take's recognizer. Its slot comes back when it is really closed, or after 4 s if it hangs.
+    private func close(_ r: Rec) {
+        guard r.slotOpen else { return }
+        r.task?.cancel()
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *), let d = dictation as? OmaDictation { Task { await d.cancel() } }
+        if #available(iOS 26.0, *), let d = r.dictation as? OmaDictation { Task { await d.cancel() } }
         #endif
-        dictation = nil
-    }
-
-    // MARK: audio session and mic
-
-    /// Asks for the mic (and speech on iOS 17/18) if needed, then wakes the audio session and the mic tap. Main thread.
-    private func warm(_ done: @escaping (String?) -> Void) {
-        askPermissions { [weak self] why in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if let why { done(why); return }
-                do {
-                    if !self.sessionOn {
-                        let s = AVAudioSession.sharedInstance()
-                        try s.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
-                        try s.setActive(true)
-                        self.sessionOn = true
-                    }
-                    if !self.engine.isRunning {
-                        let input = self.engine.inputNode
-                        input.removeTap(onBus: 0)
-                        self.tap.install(on: input)
-                        self.engine.prepare()
-                        try self.engine.start()
-                    }
-                    done(nil)
-                } catch {
-                    self.coolDown()
-                    done("the microphone didn't start: \(error.localizedDescription)")
-                }
-            }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.closeWait) { [weak self] in
+            if r.slotOpen { OmaHomeLog.add("talk: a recognizer didn't close in time"); self?.slotDone(r) }
         }
     }
 
-    /// Stops the mic and hands the audio session back, so music that was playing comes back.
-    private func coolDown() {
-        if engine.isRunning { engine.stop() }
-        engine.inputNode.removeTap(onBus: 0)
-        tap.reset()
-        if sessionOn {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            sessionOn = false
+    // MARK: the mic stays awake a little
+
+    private func coolLater() {
+        if book.micNeeded { return }
+        warmth += 1; let w = warmth
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.warmFor) { [weak self] in
+            if let self, self.warmth == w, !self.book.micNeeded { self.mic.off() }
         }
     }
 
-    private func askPermissions(_ done: @escaping (String?) -> Void) {
+    /// Answers on the main thread.
+    private func askPermissions(_ answer: @escaping (String?) -> Void) {
+        let done: (String?) -> Void = { why in if Thread.isMainThread { answer(why) } else { DispatchQueue.main.async { answer(why) } } }
         let speech: () -> Void = {
             // asked on iOS 26 too: SpeechAnalyzer may not need it, but asking costs one prompt, once
             switch SFSpeechRecognizer.authorizationStatus() {
@@ -290,47 +302,88 @@ public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// The one mic tap: copies each buffer, sends ~20 level readings a second (raw dBFS), keeps the last 0.4 s until a
-/// hold starts, then hands every buffer to the recognizer. Runs on the audio thread, so everything is behind a lock.
-final class OmaMicTap {
+/// The audio session, the engine and the one tap. Turning it on and off happens on its own queue, never on the main
+/// thread. Every buffer goes to the take being said, or into the 0.4 s kept for the next one.
+final class OmaMic {
     var onLevel: ((Double) -> Void)?
-    private let lock = NSLock()
+    private let queue = DispatchQueue(label: "omahome.mic", qos: .userInteractive)
+    private var engine = AVAudioEngine()                        // queue only
+    private var sessionOn = false                               // queue only
+    private var watcher: NSObjectProtocol?
+
+    private let lock = NSLock()                                 // the four below: also the audio thread
     private var ring: [AVAudioPCMBuffer] = []
     private var ringFrames: AVAudioFrameCount = 0
-    private var _sink: ((AVAudioPCMBuffer) -> Void)?
+    private var sink: OmaTakeAudio<AVAudioPCMBuffer>?
     private var lastLevel: CFTimeInterval = 0
 
-    var sink: ((AVAudioPCMBuffer) -> Void)? {
-        get { lock.lock(); defer { lock.unlock() }; return _sink }
-        set { lock.lock(); _sink = newValue; lock.unlock() }
+    /// This take gets the kept 0.4 s and then everything live. The one before it gets nothing more.
+    func attach(_ a: OmaTakeAudio<AVAudioPCMBuffer>) {
+        lock.lock(); defer { lock.unlock() }
+        for b in ring { a.add(b) }
+        ring = []; ringFrames = 0; sink = a
     }
+    func detach(_ a: OmaTakeAudio<AVAudioPCMBuffer>) { lock.lock(); if sink === a { sink = nil }; lock.unlock() }
 
-    /// Start feeding a hold: the kept 0.4 s first, then live audio.
-    func attach(_ f: @escaping (AVAudioPCMBuffer) -> Void) {
-        lock.lock()
-        let early = ring; ring = []; ringFrames = 0
-        _sink = f
-        lock.unlock()
-        for b in early { f(b) }
-    }
-
-    func reset() { lock.lock(); ring = []; ringFrames = 0; _sink = nil; lock.unlock() }
-
-    func install(on input: AVAudioInputNode) {
-        let fmt = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in
-            guard let self, let b = OmaMicTap.copy(buf) else { return }
-            let now = CACurrentMediaTime()
-            if now - self.lastLevel >= 0.05, let db = OmaMicTap.dbfs(b) { self.lastLevel = now; self.onLevel?(db) }
-            self.lock.lock()
-            if let s = self._sink { self.lock.unlock(); s(b); return }
-            self.ring.append(b); self.ringFrames += b.frameLength
-            let keep = AVAudioFrameCount(b.format.sampleRate * 0.4)
-            while self.ringFrames - (self.ring.first?.frameLength ?? 0) >= keep, self.ring.count > 1 {
-                self.ringFrames -= self.ring.removeFirst().frameLength
-            }
-            self.lock.unlock()
+    /// Wakes the session and the mic; does nothing when they are awake. Answers on the mic's queue.
+    func on(_ done: @escaping (String?) -> Void) {
+        queue.async { [self] in
+            do {
+                if !sessionOn {
+                    let s = AVAudioSession.sharedInstance()
+                    // mix, not duck: the mic stays awake between lines and music must not stay quiet that long. The phone's
+                    // own mic, with sound still going to headphones
+                    try s.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+                    try? s.setAllowHapticsAndSystemSoundsDuringRecording(true)
+                    try s.setActive(true)
+                    sessionOn = true
+                }
+                if !engine.isRunning { try startEngine() }
+                done(nil)
+            } catch { shut(); done("the microphone didn't start: \(error.localizedDescription)") }
         }
+    }
+    func off() { queue.async { self.shut() } }
+    /// iOS restarted its audio: the old engine is dead.
+    func rebuild() { queue.async { self.shut(); self.engine = AVAudioEngine() } }
+
+    private func startEngine() throws {
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        let fmt = input.outputFormat(forBus: 0)
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else {       // installing a tap on an empty format would crash the app
+            throw NSError(domain: "OmaSpeech", code: 2, userInfo: [NSLocalizedDescriptionKey: "no microphone right now"])
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in self?.heard(buf) }
+        engine.prepare()
+        try engine.start()
+        if watcher == nil {
+            // headphones in or out: the engine stops itself; start it again with the new format and the take goes on
+            watcher = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] _ in
+                self?.queue.async { if let self, self.sessionOn, !self.engine.isRunning { try? self.startEngine() } }
+            }
+        }
+    }
+
+    private func shut() {
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+        lock.lock(); ring = []; ringFrames = 0; lock.unlock()
+        if sessionOn {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            sessionOn = false
+        }
+    }
+
+    private func heard(_ buf: AVAudioPCMBuffer) {                   // the audio thread
+        guard let b = OmaMic.copy(buf) else { return }
+        let now = CACurrentMediaTime()
+        if now - lastLevel >= 0.05, let db = OmaMic.dbfs(b) { lastLevel = now; onLevel?(db) }
+        lock.lock(); defer { lock.unlock() }
+        if let s = sink { s.add(b); return }
+        ring.append(b); ringFrames += b.frameLength
+        let keep = AVAudioFrameCount(b.format.sampleRate * 0.4)
+        while ringFrames - (ring.first?.frameLength ?? 0) >= keep, ring.count > 1 { ringFrames -= ring.removeFirst().frameLength }
     }
 
     static func dbfs(_ b: AVAudioPCMBuffer) -> Double? {
