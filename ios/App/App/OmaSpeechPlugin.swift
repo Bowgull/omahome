@@ -305,6 +305,8 @@ public class OmaSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
 /// The audio session, the engine and the one tap. Turning it on and off happens on its own queue, never on the main
 /// thread. Every buffer goes to the take being said, or into the 0.4 s kept for the next one.
 final class OmaMic {
+    /// The mic has the sound session: OmaAwake keeps its hands off.
+    static var awake = false
     var onLevel: ((Double) -> Void)?
     private let queue = DispatchQueue(label: "omahome.mic", qos: .userInteractive)
     private var engine = AVAudioEngine()                        // queue only
@@ -336,7 +338,7 @@ final class OmaMic {
                     try s.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
                     try? s.setAllowHapticsAndSystemSoundsDuringRecording(true)
                     try s.setActive(true)
-                    sessionOn = true
+                    sessionOn = true; OmaMic.awake = true
                 }
                 if !engine.isRunning { try startEngine() }
                 done(nil)
@@ -371,7 +373,7 @@ final class OmaMic {
         lock.lock(); ring = []; ringFrames = 0; lock.unlock()
         if sessionOn {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            sessionOn = false
+            sessionOn = false; OmaMic.awake = false
         }
     }
 

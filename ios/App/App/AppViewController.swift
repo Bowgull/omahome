@@ -73,6 +73,7 @@ class AppViewController: CAPBridgeViewController {
         // /pair/<key> sets the remote's cookie on this web view, then the page is the remote itself
         wv.load(URLRequest(url: URL(string: "\(b)/pair/\(k)")!))
         OmaHomeLog.add("opened the remote")
+        Task { await OmaAlerts.shared.askOnce() }
     }
 
     private func askForPairing() {

@@ -13,6 +13,8 @@ public class OmaAppPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "live", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alerts", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alertsOn", returnType: CAPPluginReturnPromise),
     ]
 
     private static weak var shared: OmaAppPlugin?
@@ -60,6 +62,10 @@ public class OmaAppPlugin: CAPPlugin, CAPBridgedPlugin {
         else { return nil }
         return plist["ExpirationDate"] as? Date
     }
+
+    /// Does iOS let this app show alerts: on, off, ask (he never answered).
+    @objc func alerts(_ call: CAPPluginCall) { Task { call.resolve(["state": await OmaAlerts.shared.state()]) } }
+    @objc func alertsOn(_ call: CAPPluginCall) { Task { call.resolve(["state": await OmaAlerts.shared.turnOn()]) } }
 
     @objc func live(_ call: CAPPluginCall) {
         let on = call.getBool("on") ?? false

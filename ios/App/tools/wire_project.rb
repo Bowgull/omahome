@@ -7,7 +7,7 @@ app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
 group = project.main_group.find_subpath('App', false) or raise 'no App group'
 
 APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift
-               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaTake.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift]
+               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaTake.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift OmaAlerts.swift]
 SHARED = %w[OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift]
 GONE = %w[OmaHomeLive.swift TalkTestController.swift]   # the spike's files, removed 2026-12-01
 GONE.each do |f|
@@ -60,5 +60,28 @@ wg = project.main_group.find_subpath('OmaHomeActivity', false)
   r = wg.files.find { |x| x.path == f } || wg.new_reference(f)
   widget.add_file_references([r]) unless widget.source_build_phase.files_references.include?(r)
 end
+# the chime, and the held whisper's own look (2026-12-14)
+chime = group.files.find { |r| r.path == 'Sounds/oma-chime.wav' } || group.new_reference('Sounds/oma-chime.wav')
+app.add_resources([chime]) unless app.resources_build_phase.files_references.include?(chime)
+look = project.targets.find { |t| t.name == 'OmaHomeWhisper' }
+unless look
+  look = project.new_target(:app_extension, 'OmaHomeWhisper', :ios, '17.0', nil, :swift)
+  app_id = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_IDENTIFIER']
+  like = widget.build_configurations.to_h { |c| [c.name, c.build_settings] }
+  look.build_configurations.each do |c|
+    c.build_settings.merge!(like[c.name] || {})
+    c.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_id}.OmaHomeWhisper"
+    c.build_settings['INFOPLIST_FILE'] = 'OmaHomeWhisper/Info.plist'
+  end
+  lg = project.main_group.find_subpath('OmaHomeWhisper', true)
+  lg.set_source_tree('<group>'); lg.set_path('OmaHomeWhisper')
+  look.add_file_references([lg.new_reference('WhisperViewController.swift')])
+  lg.new_reference('Info.plist')
+  look.add_resources([lg.new_reference('Assets.xcassets')])
+  app.add_dependency(look)
+  embed = app.copy_files_build_phases.find { |e| e.name == 'Embed Foundation Extensions' }
+  embed.add_file_reference(look.product_reference).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+end
+project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['MARKETING_VERSION'] = '1.1'; c.build_settings['CURRENT_PROJECT_VERSION'] = '2' } }
 project.save
 puts "wired: App has #{app.source_build_phase.files.count} sources, OmaHomeActivity has #{widget.source_build_phase.files.count}"

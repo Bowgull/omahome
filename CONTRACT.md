@@ -83,3 +83,17 @@ in a repo. Tap action URL = `omahome://chat/<kind>/<name>`.
 - Bags ride the chat strip from OmaChat: `{omashu-bags} <list> <i>/<n> <bag>.<slot>.<id>.<count>,...` (oma-suite
   branch `omachat-bags`), parsed by Aang like the guild list.
 - `omahome://updates` opens the Updates page (`open {path:'updates'}`), used by update alerts.
+
+## Alerts on the lock screen (2026-12-14, sheet 116)
+
+No push service and no ntfy: the app waits on the laptop itself. Home Wi-Fi only.
+
+- `GET /api/omahome/next?after=<id>` → `{last, wow, alerts:[{id, kind:'whisper'|'party'|'guild'|'say'|'other', title, body, path, name?, cls?, reply?}]}`.
+  Answers at once when there is something newer than `after`, else holds the question up to 25 s. Without `after`: only
+  `last`, no old news. Ids only go up, also after the server starts again. The laptop's switches decide what gets here.
+- The app stays awake with mixed silence (`OmaAwake`, background mode `audio`) after it leaves the screen, and lets go
+  when WoW has been closed for 30 minutes or the laptop hasn't answered for 10. Opening the app starts it again.
+- While the app is on screen it shows no alerts. `path` is a deep link, as above; a tap fires `open`.
+- A whisper with `reply` gets three buttons when held: Reply (text), One sec, Invite. They use `POST /api/send`.
+- `OmaApp.alerts()` → `{state:'on'|'off'|'ask'}`: does iOS allow alerts. `OmaApp.alertsOn()` asks, or opens the iPhone's settings.
+- The lock card from 2026-12-01 is no longer started by the page.
