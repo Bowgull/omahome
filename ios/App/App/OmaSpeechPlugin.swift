@@ -339,8 +339,18 @@ final class OmaMic {
                     try? s.setAllowHapticsAndSystemSoundsDuringRecording(true)
                     try s.setActive(true)
                     sessionOn = true; OmaMic.awake = true
+                    // a fresh engine each time the sound wakes: one made while the sound was play-only (the silence that
+                    // waits for alerts) keeps an empty mic, and every hold after it failed (2026-12-15, "no microphone right now" x7)
+                    if !engine.isRunning { engine.inputNode.removeTap(onBus: 0); engine = AVAudioEngine() }
                 }
-                if !engine.isRunning { try startEngine() }
+                if !engine.isRunning {
+                    do { try startEngine() } catch {
+                        // still empty: the iPhone may be a moment behind (back from the background); a new engine, once more
+                        engine.inputNode.removeTap(onBus: 0); engine = AVAudioEngine()
+                        Thread.sleep(forTimeInterval: 0.25)                // the mic's own queue, never the main thread
+                        try startEngine()
+                    }
+                }
                 done(nil)
             } catch { shut(); done("the microphone didn't start: \(error.localizedDescription)") }
         }
