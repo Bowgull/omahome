@@ -156,7 +156,7 @@ jobs:
 
       # Slow runners: no GPU, so the page's campfire (drawn every frame) keeps the Simulator busy and
       # Maestro's driver sometimes takes minutes to come up (runs 46802139213, 46823149120).
-      # One real whisper alert on the real app, held open, filmed twice: calm (Reduce Motion) and with iOS's own motion.
+      # One real whisper alert on the real app, held open, filmed with iOS's own motion: as a banner and on the lock screen.
       - name: Film a held whisper
         if: inputs.clip
         timeout-minutes: 60
@@ -170,12 +170,15 @@ jobs:
           }
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           t 01-pair-home pair || t 01-pair-home pair-again
-          film lock lock-calm; film banner banner-calm
           xcrun simctl shutdown "$UDID"
           defaults write "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/com.apple.Accessibility" ReduceMotionEnabled -bool false
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null; sleep 20
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-          film lock lock-motion; film banner banner-motion
+          nohup xcrun simctl spawn "$UDID" log stream --style compact --level debug \
+            --predicate 'process == "OmaHomeWhisper" OR eventMessage CONTAINS "OmaHomeWhisper" OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "content extension" OR eventMessage CONTAINS[c] "thumbnail")) OR subsystem CONTAINS "UserNotificationsUI"' \
+            > "$OUT/logs/held.log" 2>&1 &
+          film banner banner; film lock lock
+          mkdir -p "$OUT/logs/crashes"; cp "$HOME"/Library/Logs/DiagnosticReports/*.ips "$OUT/logs/crashes/" 2>/dev/null; ls "$OUT/logs/crashes"
           xcrun simctl spawn "$UDID" defaults read com.bowgull.omahome omahome.log | tail -40
           cat "$OUT/logs/clip-laptop.log"; ls -la "$OUT/clip"
           exit 0

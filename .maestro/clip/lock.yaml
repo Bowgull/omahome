@@ -8,9 +8,6 @@ name: Film - a whisper on the lock screen, held open, One sec
       - pressKey: home
       - launchApp:
           stopApp: false
-      - tapOn:
-          text: "Allow"
-          optional: true
       - extendedWaitUntil:
           visible: "WoW home|Mouse"
           timeout: 30000
@@ -22,10 +19,17 @@ name: Film - a whisper on the lock screen, held open, One sec
       - pressKey: lock
       - extendedWaitUntil:
           visible: ".*Gorrim Vane.*"
-          timeout: 30000
+          timeout: 60000
       - takeScreenshot: clip-lock-1-alert
       - longPressOn:
           text: ".*Gorrim Vane.*"
+      # the first touch may only wake a dimmed screen
+      - runFlow:
+          when:
+            notVisible: "One sec"
+          commands:
+            - longPressOn:
+                text: ".*Gorrim Vane.*"
       - extendedWaitUntil:
           visible: "One sec"
           timeout: 10000
