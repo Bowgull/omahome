@@ -82,6 +82,9 @@ unless look
   embed = app.copy_files_build_phases.find { |e| e.name == 'Embed Foundation Extensions' }
   embed.add_file_reference(look.product_reference).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
-project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['MARKETING_VERSION'] = '1.2'; c.build_settings['CURRENT_PROJECT_VERSION'] = '3' } }
+# iOS opens the held look through a class in UserNotificationsUI. Swift only uses a protocol from it, so the linker leaves
+# the framework out unless it is named, and the held look crashes and stays white (found in the Simulator, 2026-12-16).
+look.build_configurations.each { |c| c.build_settings['OTHER_LDFLAGS'] = ['$(inherited)', '-framework', 'UserNotificationsUI'] }
+project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['MARKETING_VERSION'] = '1.2'; c.build_settings['CURRENT_PROJECT_VERSION'] = '4' } }
 project.save
 puts "wired: App has #{app.source_build_phase.files.count} sources, OmaHomeActivity has #{widget.source_build_phase.files.count}"

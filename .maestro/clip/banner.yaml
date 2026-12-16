@@ -22,15 +22,19 @@ name: Film - the same whisper as a banner on the Home Screen
       - longPressOn:
           point: "50%, 10%"
       - extendedWaitUntil:
-          visible: "One sec"
-          timeout: 10000
-      - takeScreenshot: clip-banner-held
+          visible: "never there"
+          timeout: 1500
+          optional: true
+      - takeScreenshot: clip-banner-1-held
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 1500
+          optional: true
+      # iOS draws these buttons where Maestro can't read them: One sec by its place
+      - tapOn:
+          point: "42%, 37%"
       - extendedWaitUntil:
           visible: "never there"
           timeout: 2500
           optional: true
-      - tapOn: "One sec"
-      - extendedWaitUntil:
-          visible: "never there"
-          timeout: 3000
-          optional: true
+      - takeScreenshot: clip-banner-2-after
