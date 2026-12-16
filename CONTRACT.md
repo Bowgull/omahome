@@ -107,3 +107,10 @@ No push service and no ntfy: the app waits on the laptop itself. Home Wi-Fi only
 - Paths: `chat/defense` (the area's defense chat), `talents`, `sold`, `open` (the last page). A chat path opens with the
   mic already listening.
 - The app starts, changes and ends the card by itself. `OmaApp.live()` is gone.
+
+## App 1.3: hold the quiet card (2026-12-16, sheet 140)
+
+- `card` gains `held`, the same shape alerts have, with `look:"card"` and `asks` for wave, salute, bow, laugh and reload.
+  An older server without it still works: the card shows, it just has no buttons.
+- The card is now one silent alert (`oma-card`), not a Live Activity: Apple doesn't let those be held open. The app puts
+  it back after the phone locks and after a button is pressed. Swiped away, it stays away until the app is opened.

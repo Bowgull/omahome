@@ -1,46 +1,63 @@
 import ActivityKit
 import Foundation
 import UIKit
+import UserNotifications
 
-// Puts the quiet card up, keeps it right and takes it down. Apple only lets an app start one while it is open, so it
-// starts then; after that the app can change it from the background. He swiped it away: it stays away until he opens
-// the app again.
+// The quiet card: his level and place on the lock screen while WoW runs. Since 1.3 (sheet 140) it is a silent alert, so it
+// can be held open like a whisper: wave, salute, bow, laugh, reload. No sound, no buzz, and it doesn't light the screen.
+// It is one alert under one name: a new place replaces the old one. Unlocking slides it out of sight, so it is put back
+// after every lock. He swiped it away: it stays away until he opens the app again.
 @MainActor final class OmaCard {
     static let shared = OmaCard()
-    struct Says: Decodable { let title: String; let body: String; let rev: String }
+    nonisolated static let id = "oma-card"
+    struct Says: Decodable { let title: String; let body: String; let rev: String; let held: OmaAlerts.Held? }
 
-    private(set) var rev = ""
-    private var tried = false
-    private var freshAt = Date.distantPast
-    private let staleAfter: TimeInterval = 15 * 60
+    private var says: Says?
+    private var away = false
+    private var cleaned = false
+    /// Which card the laptop needn't send again, also while it is swiped away.
+    var rev: String { says?.rev ?? "" }
 
     /// The app came to the front.
-    func front() { tried = false }
+    func front() { away = false }
+    func swiped() { away = true; OmaHomeLog.add("lock-screen card swiped away") }
 
     /// After every answer from the laptop; nil = WoW is closed.
     func show(_ s: Says?) async {
+        await endOld()
         guard let s else { await end(); return }
-        let now = Date(), content = ActivityContent(state: OmaHomeAttributes.ContentState(title: s.title, body: s.body), staleDate: now.addingTimeInterval(staleAfter))
-        let up = Activity<OmaHomeAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
-        if let one = up.first {
-            for extra in up.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
-            if s.rev != rev || now.timeIntervalSince(freshAt) > staleAfter / 3 { await one.update(content); freshAt = now }
-        } else if !tried, UIApplication.shared.applicationState == .active {
-            tried = true
-            if !ActivityAuthorizationInfo().areActivitiesEnabled { OmaHomeLog.add("live activities are off") }
-            else {
-                do { _ = try Activity.request(attributes: OmaHomeAttributes(), content: content, pushType: nil); freshAt = now; OmaHomeLog.add("lock-screen card started") }
-                catch { OmaHomeLog.add("lock-screen card failed: \(error.localizedDescription)") }
-            }
-        }
-        rev = s.rev
+        let new = s.rev != rev
+        says = s
+        if new { await put("new") }
+    }
+
+    /// Puts it up, or back on top. Not while the app is on screen.
+    func put(_ why: String) async {
+        guard let s = says, !away, UIApplication.shared.applicationState != .active else { return }
+        let c = UNMutableNotificationContent()
+        c.title = s.title; c.body = s.body
+        c.interruptionLevel = .passive; c.relevanceScore = 0
+        c.threadIdentifier = Self.id
+        var info: [String: Any] = ["path": "omahome://open"]
+        if let h = s.held { c.categoryIdentifier = "card"; await OmaAlerts.shared.dress(c, h, &info, small: false) }
+        c.userInfo = info
+        // fetching the picture takes a moment: WoW may have closed, the place changed or the app opened meanwhile
+        guard s.rev == rev, !away, UIApplication.shared.applicationState != .active else { return }
+        do { try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.id, content: c, trigger: nil)); OmaHomeLog.add("lock-screen card: \(why)") }
+        catch { OmaHomeLog.add("lock-screen card failed: \(error.localizedDescription)") }
     }
 
     func end() async {
-        rev = ""
-        let all = Activity<OmaHomeAttributes>.activities
-        if all.isEmpty { return }
-        for a in all { await a.end(nil, dismissalPolicy: .immediate) }
+        guard says != nil else { return }
+        says = nil
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.id])
         OmaHomeLog.add("lock-screen card ended")
+    }
+
+    /// App 1.2 showed it as a Live Activity, which Apple doesn't let him hold open. One of those may still be up after the update.
+    private func endOld() async {
+        guard !cleaned else { return }
+        cleaned = true
+        for a in Activity<OmaHomeAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
     }
 }

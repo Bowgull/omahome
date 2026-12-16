@@ -22,6 +22,10 @@ on:
         description: Only film one held whisper (no tests)
         type: boolean
         default: false
+      card:
+        description: With clip, film the quiet card instead
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -177,7 +181,7 @@ jobs:
           nohup xcrun simctl spawn "$UDID" log stream --style compact --level debug \
             --predicate 'process == "OmaHomeWhisper" OR eventMessage CONTAINS "OmaHomeWhisper" OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "content extension" OR eventMessage CONTAINS[c] "thumbnail")) OR subsystem CONTAINS "UserNotificationsUI"' \
             > "$OUT/logs/held.log" 2>&1 &
-          film banner banner; film lock lock
+          if [ "${{ inputs.card }}" = true ]; then film card card; else film banner banner; film lock lock; fi
           mkdir -p "$OUT/logs/crashes"; cp "$HOME"/Library/Logs/DiagnosticReports/*.ips "$OUT/logs/crashes/" 2>/dev/null; ls "$OUT/logs/crashes"
           xcrun simctl spawn "$UDID" defaults read com.bowgull.omahome omahome.log | tail -40
           cat "$OUT/logs/clip-laptop.log"; ls -la "$OUT/clip"

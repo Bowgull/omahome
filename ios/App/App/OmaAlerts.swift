@@ -14,9 +14,9 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         let name: String?; let cls: String?; let reply: Bool?; let held: Held?
     }
     /// What holding it open shows and sends (sheet 133). The laptop writes all of it.
-    private struct Held: Decodable { let look: String; let panel: Panel; let asks: [String: Ask]? }
-    private struct Panel: Decodable { let name: String; let tag: String?; let col: String?; let line: String; let pic: String? }
-    private struct Ask: Codable { let to: String?; let act: String?; let name: String?; let num: Int?; let text: String? }
+    struct Held: Decodable { let look: String; let panel: Panel; let asks: [String: Ask]? }
+    struct Panel: Decodable { let name: String; let tag: String?; let col: String?; let line: String; let pic: String? }
+    struct Ask: Codable { let to: String?; let act: String?; let name: String?; let num: Int?; let text: String? }
     private struct Answer: Decodable { let last: Double; let wow: Bool; let alerts: [Alert]; let card: OmaCard.Says? }
 
     private let center = UNUserNotificationCenter.current()
@@ -50,11 +50,20 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
             kind("sold", [key("gold", "See my gold", opens: true)]),
             kind("level", [key("tal", "See talents", opens: true), key("guild", "Tell guild")]),
             kind("attack", [talk, key("help", "Need help"), key("many", "How many?"), key("guild", "Ask guild")]),
+            // the quiet card (sheet 140); told when he swipes it away, so it stays away
+            UNNotificationCategory(identifier: "card", actions: [key("wave", "Wave"), key("salute", "Salute"), key("bow", "Bow"), key("laugh", "Laugh"), key("reload", "Reload")], intentIdentifiers: [], options: .customDismissAction),
         ])
         let c = NotificationCenter.default
         c.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.front() }
         c.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.leaving() }
         c.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.left() }
+        // iOS says this about ten seconds after the phone locks (with a passcode): unlocking slid the card out of sight, so it goes back
+        c.addObserver(forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: .main) { _ in Task { @MainActor in await OmaCard.shared.put("locked") } }
+        #if targetEnvironment(simulator)                     // a pretend iPhone has no passcode, so it never says the above
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in Task { @MainActor in await OmaCard.shared.put("locked") } },
+                                        "com.apple.springboard.lockcomplete" as CFString, nil, .deliverImmediately)
+        #endif
+        c.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in self?.center.removeDeliveredNotifications(withIdentifiers: [OmaCard.id]) }
         loop = Task { [weak self] in while !Task.isCancelled { guard let self else { return }; await self.turn() } }
     }
 
@@ -102,6 +111,7 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1e9))
                 if UIApplication.shared.applicationState != .background { break }
                 self.hold()
+                if wait == 0.4 { await OmaCard.shared.put("left") }
             }
             OmaHomeLog.add(OmaAwake.shared.on ? "waiting for alerts" : "not waiting for alerts: \(OmaAwake.shared.why ?? "off")")
             done()
@@ -169,15 +179,20 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         var info: [String: Any] = ["path": a.path, "name": a.name ?? "", "cls": a.cls ?? "", "said": a.body]
         if let h = a.held {
             c.categoryIdentifier = h.look == "whisper" && a.reply != true ? "whisper-look" : h.look
-            info["look"] = h.look; info["pname"] = h.panel.name; info["tag"] = h.panel.tag ?? ""; info["col"] = h.panel.col ?? ""; info["line"] = h.panel.line
-            if let asks = h.asks, let d = try? JSONEncoder().encode(asks) { info["asks"] = d }
             // the first picture is the small one iOS shows; the other goes on the wood
             if let k = icon(h.look), let at = try? UNNotificationAttachment(identifier: "kind", url: k) { c.attachments.append(at) }
-            if let p = await picture(h.panel.pic), let at = try? UNNotificationAttachment(identifier: "pic", url: p) { c.attachments.append(at) }
+            await dress(c, h, &info)
         }
         c.userInfo = info
         do { try await center.add(UNNotificationRequest(identifier: "oma-\(String(format: "%.0f", a.id))", content: c, trigger: nil)) }
         catch { OmaHomeLog.add("an alert didn't show: \(error.localizedDescription)") }
+    }
+
+    /// What the wood panel needs (WhisperViewController reads it) and what each button sends. `small`: iOS may show the picture beside the words too.
+    func dress(_ c: UNMutableNotificationContent, _ h: Held, _ info: inout [String: Any], small: Bool = true) async {
+        info["look"] = h.look; info["pname"] = h.panel.name; info["tag"] = h.panel.tag ?? ""; info["col"] = h.panel.col ?? ""; info["line"] = h.panel.line
+        if let asks = h.asks, let d = try? JSONEncoder().encode(asks) { info["asks"] = d }
+        if let p = await picture(h.panel.pic), let at = try? UNNotificationAttachment(identifier: "pic", url: p, options: small ? nil : [UNNotificationAttachmentOptionsThumbnailHiddenKey: true]) { c.attachments.append(at) }
     }
 
     /// The icon for its kind, from the app itself. iOS moves the file it is given, so it gets a fresh one.
@@ -213,17 +228,20 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         let name = info["name"] as? String ?? "", path = info["path"] as? String ?? ""
         let asks = (info["asks"] as? Data).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] } ?? [:]
         var ask: [String: Any]?, what = ""
+        let card = response.notification.request.identifier == OmaCard.id
         switch response.actionIdentifier {
+        case UNNotificationDismissActionIdentifier: if card { Task { @MainActor in OmaCard.shared.swiped() } }
         case "talk", "gold", "tal", UNNotificationDefaultActionIdentifier: if let u = URL(string: path) { OmaAppPlugin.open(u) }   // a chat opens with the mic on
         case "reply":
             let text = ((response as? UNTextInputNotificationResponse)?.userText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty, var a = asks["reply"] { a["text"] = text; ask = a; what = text }
-        case let id: if let a = asks[id] { ask = a; what = a["text"] as? String ?? "The invite" }
+        case let id: if let a = asks[id] { ask = a; what = a["text"] as? String ?? (id == "invite" ? "The invite" : id.capitalized) }
         }
         guard let ask else { done(); return }
         Task { @MainActor in
             let code = await OmaHomeStore.post("/api/send", json: ask)
             OmaHomeLog.add("lock-screen \(response.actionIdentifier) -> \(code)")   // never what was said
+            if card { await OmaCard.shared.put("pressed") }   // iOS takes an alert away once a button on it is pressed
             if code != 200 {
                 let c = UNMutableNotificationContent()
                 c.title = name.isEmpty ? "Didn’t send" : "Didn’t send to \(name)"; c.body = what; c.userInfo = ["path": path]
