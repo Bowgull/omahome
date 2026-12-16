@@ -14,30 +14,35 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
     optional: true
 - extendedWaitUntil:
     visible: "never there"
-    timeout: 4000
+    timeout: 3000
     optional: true
 - pressKey: lock
 - extendedWaitUntil:
     visible: ".*Freewind Post.*"
     timeout: 30000
 - takeScreenshot: card-1-locked
-- tapOn:
-    point: "50%, 45%"
-- longPressOn:
-    point: "45%, 77%"
+# locked, the screen is dimmed and takes no touches: the home key wakes it (and only wakes it)
+- pressKey: home
 - extendedWaitUntil:
     visible: "never there"
-    timeout: 2000
+    timeout: 1200
     optional: true
-- takeScreenshot: card-2-held
+- takeScreenshot: card-2-awake
+- longPressOn:
+    point: "45%, 77.5%"
+- extendedWaitUntil:
+    visible: "never there"
+    timeout: 1500
+    optional: true
+- takeScreenshot: card-3-held
 # iOS draws these buttons where Maestro can't read them: Wave by its place
 - tapOn:
     point: "42%, 26%"
 - extendedWaitUntil:
     visible: "never there"
-    timeout: 3000
+    timeout: 2500
     optional: true
-- takeScreenshot: card-3-after-wave
+- takeScreenshot: card-4-after-wave
 - extendedWaitUntil:
     visible: ".*Freewind Post.*"
     timeout: 30000
@@ -48,13 +53,18 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
 - extendedWaitUntil:
     visible: ".*Shimmering Flats.*"
     timeout: 30000
-- takeScreenshot: card-4-new-place
-- pressKey: home
+- takeScreenshot: card-5-new-place
+# unlock it for real: up from the bottom edge, onto the Home Screen
+- swipe:
+    start: "50%, 99%"
+    end: "50%, 35%"
+    duration: 250
 - extendedWaitUntil:
     visible: "never there"
     timeout: 3000
     optional: true
-- takeScreenshot: card-5-unlocked
+- takeScreenshot: card-6-unlocked
+- assertNotVisible: ".*Shimmering Flats.*"
 - pressKey: lock
 - extendedWaitUntil:
     visible: "never there"
@@ -63,18 +73,22 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
 - extendedWaitUntil:
     visible: ".*Shimmering Flats.*"
     timeout: 30000
-- takeScreenshot: card-6-locked-again
-- tapOn:
-    point: "50%, 45%"
+- takeScreenshot: card-7-locked-again
+# locked, the screen is dimmed and takes no touches: the home key wakes it (and only wakes it)
+- pressKey: home
+- extendedWaitUntil:
+    visible: "never there"
+    timeout: 1200
+    optional: true
 - swipe:
-    start: "85%, 77%"
-    end: "3%, 77%"
+    start: "85%, 77.5%"
+    end: "3%, 77.5%"
     duration: 300
 - extendedWaitUntil:
     visible: "never there"
     timeout: 2000
     optional: true
-- takeScreenshot: card-7-swiped
+- takeScreenshot: card-8-swiped
 - runScript:
     file: place.js
     env:
@@ -84,4 +98,4 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
     timeout: 4000
     optional: true
 - assertNotVisible: ".*Darkcloud Pinnacle.*"
-- takeScreenshot: card-8-stays-away
+- takeScreenshot: card-9-stays-away
