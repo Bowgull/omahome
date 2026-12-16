@@ -9,7 +9,7 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: "WoW home|Mouse"
+    visible: "plain page"
     timeout: 30000
     optional: true
 - extendedWaitUntil:
@@ -29,7 +29,7 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
     optional: true
 - takeScreenshot: card-2-awake
 - longPressOn:
-    point: "45%, 77.5%"
+    point: "45%, 78%"
 - extendedWaitUntil:
     visible: "never there"
     timeout: 1500
@@ -81,8 +81,8 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
     timeout: 1200
     optional: true
 - swipe:
-    start: "85%, 77.5%"
-    end: "3%, 77.5%"
+    start: "85%, 78%"
+    end: "3%, 78%"
     duration: 300
 - extendedWaitUntil:
     visible: "never there"

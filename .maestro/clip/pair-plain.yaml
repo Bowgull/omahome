@@ -1,0 +1,24 @@
+appId: com.bowgull.omahome
+name: Pair for the card test - a still page instead of the remote
+# PAIR is the runner's fake Aang (http://127.0.0.1:47880/pair/<the dev script's fixed dev key>), passed with -e.
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Pair OmaHome"
+    timeout: 60000
+- takeScreenshot: 01-pair-ask
+- tapOn:
+    text: "http.*pair.*"
+    optional: true
+- inputText: ${PAIR}
+- tapOn: "Pair"
+- tapOn:
+    text: "Allow|OK"
+    optional: true
+- extendedWaitUntil:
+    visible: "plain page"
+    timeout: 60000

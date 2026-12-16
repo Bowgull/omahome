@@ -71,12 +71,19 @@ jobs:
           xcodebuild -version
           mkdir -p "$OUT/shots" "$OUT/maestro" "$OUT/logs"
 
+      - name: Install Maestro, read the flows for typos first
+        timeout-minutes: 5
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          for f in .maestro/0*.yaml .maestro/clip/*.yaml; do echo "$f"; "$HOME/.maestro/bin/maestro" check-syntax "$f" || exit 1; done
+
       - name: Start the fake Aang (fake laptop + the real remote server)
         timeout-minutes: 3
         run: |
           echo "::group::aang"
           # Node 24 runs the TypeScript as it is (no build, no libraries).
-          [ "${{ inputs.clip }}" = true ] && { nohup node .maestro/clip/laptop.mjs > "$OUT/logs/clip-laptop.log" 2>&1 & }
+          [ "${{ inputs.clip }}" = true ] && { PLAIN=${{ inputs.card && '1' || '' }} nohup node .maestro/clip/laptop.mjs > "$OUT/logs/clip-laptop.log" 2>&1 & }
           PORT=${{ inputs.clip && 47882 || 47880 }} DEV_CONTROL=47881 CHAT_MS=0 OMAHOME_CODEX= OMAHOME_WORDS= OMAHOME_STATE="$RUNNER_TEMP/omahome-state.json" \
             nohup node --no-warnings aang/src/Core/test/omashu-dev.ts --ah > "$OUT/logs/aang.log" 2>&1 &
           for i in $(seq 1 60); do
@@ -151,13 +158,6 @@ jobs:
             --predicate 'process == "App" OR subsystem CONTAINS "capacitor" OR process == "OmaHomeActivity"' \
             > "$OUT/logs/simulator-app.log" 2>&1 &
 
-      - name: Install Maestro
-        timeout-minutes: 5
-        run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-          "$HOME/.maestro/bin/maestro" --version
-
       # Slow runners: no GPU, so the page's campfire (drawn every frame) keeps the Simulator busy and
       # Maestro's driver sometimes takes minutes to come up (runs 46802139213, 46823149120).
       # One real whisper alert on the real app, held open, filmed with iOS's own motion: as a banner and on the lock screen.
@@ -173,7 +173,8 @@ jobs:
             sleep 3; t "clip/$1" "$2"; RC=$?; echo "$2 exit $RC"; kill -INT $R; wait $R
           }
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-          t 01-pair-home pair || t 01-pair-home pair-again
+          P=01-pair-home; [ "${{ inputs.card }}" = true ] && P=clip/pair-plain
+          t $P pair || t $P pair-again || { echo "::error::never paired"; exit 1; }
           if [ "${{ inputs.card }}" != true ]; then          # iOS's own motion, only for the film
             xcrun simctl shutdown "$UDID"
             defaults write "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/com.apple.Accessibility" ReduceMotionEnabled -bool false

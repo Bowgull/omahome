@@ -22,6 +22,8 @@ http.createServer((req, res) => {
     const go = () => { waiting.delete(go); clearTimeout(t); json(res, answer(after)) }, t = setTimeout(go, 25_000)
     waiting.add(go); res.on('close', () => { waiting.delete(go); clearTimeout(t) }); return
   }
+  // the card test doesn't need the remote: its moving campfire starved the runner (no GPU), so the app gets a still page
+  if (process.env.PLAIN && req.method === 'GET' && (u.pathname === '/' || u.pathname.startsWith('/pair/'))) return res.writeHead(200, { 'Content-Type': 'text/html' }).end('<body style="background:#04060a;color:#f0e2bf;font:20px system-ui;padding:120px 40px">plain page')
   const log = u.pathname === '/api/send' || u.pathname.startsWith('/book/icons/classicon')
   const up = http.request({ host: '127.0.0.1', port: UP, path: req.url, method: req.method, headers: req.headers }, r => { if (log) console.log(new Date().toISOString(), req.method, u.pathname, r.statusCode); res.writeHead(r.statusCode, r.headers); r.pipe(res) })
   up.on('error', () => res.writeHead(502).end())
