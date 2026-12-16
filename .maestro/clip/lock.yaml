@@ -1,0 +1,42 @@
+appId: com.bowgull.omahome
+name: Film - a whisper on the lock screen, held open, One sec
+# twice: the first one is the rehearsal (pictures fetched, the held look loaded once)
+---
+- repeat:
+    times: 2
+    commands:
+      - pressKey: home
+      - launchApp:
+          stopApp: false
+      - tapOn:
+          text: "Allow"
+          optional: true
+      - extendedWaitUntil:
+          visible: "WoW home|Mouse"
+          timeout: 30000
+          optional: true
+      - runScript:
+          file: say.js
+          env:
+            WAIT: "9000"
+      - pressKey: lock
+      - extendedWaitUntil:
+          visible: ".*Gorrim Vane.*"
+          timeout: 30000
+      - takeScreenshot: clip-lock-1-alert
+      - longPressOn:
+          text: ".*Gorrim Vane.*"
+      - extendedWaitUntil:
+          visible: "One sec"
+          timeout: 10000
+      - takeScreenshot: clip-lock-2-held
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 2500
+          optional: true
+      - tapOn: "One sec"
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 3000
+          optional: true
+      - takeScreenshot: clip-lock-3-after

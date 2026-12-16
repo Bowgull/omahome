@@ -1,0 +1,36 @@
+appId: com.bowgull.omahome
+name: Film - the same whisper as a banner on the Home Screen
+---
+- repeat:
+    times: 2
+    commands:
+      - pressKey: home
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible: "WoW home|Mouse"
+          timeout: 30000
+          optional: true
+      - runScript:
+          file: say.js
+          env:
+            WAIT: "5000"
+      - pressKey: home
+      - extendedWaitUntil:
+          visible: ".*Gorrim Vane.*"
+          timeout: 30000
+      - longPressOn:
+          point: "50%, 10%"
+      - extendedWaitUntil:
+          visible: "One sec"
+          timeout: 10000
+      - takeScreenshot: clip-banner-held
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 2500
+          optional: true
+      - tapOn: "One sec"
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 3000
+          optional: true

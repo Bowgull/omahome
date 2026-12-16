@@ -17,6 +17,11 @@ name: iOS Simulator test
 
 on:
   workflow_dispatch:
+    inputs:
+      clip:
+        description: Only film one held whisper (no tests)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,7 +72,8 @@ jobs:
         run: |
           echo "::group::aang"
           # Node 24 runs the TypeScript as it is (no build, no libraries).
-          PORT=47880 DEV_CONTROL=47881 CHAT_MS=0 OMAHOME_CODEX= OMAHOME_WORDS= OMAHOME_STATE="$RUNNER_TEMP/omahome-state.json" \
+          [ "${{ inputs.clip }}" = true ] && { nohup node .maestro/clip/laptop.mjs > "$OUT/logs/clip-laptop.log" 2>&1 & }
+          PORT=${{ inputs.clip && 47882 || 47880 }} DEV_CONTROL=47881 CHAT_MS=0 OMAHOME_CODEX= OMAHOME_WORDS= OMAHOME_STATE="$RUNNER_TEMP/omahome-state.json" \
             nohup node --no-warnings aang/src/Core/test/omashu-dev.ts --ah > "$OUT/logs/aang.log" 2>&1 &
           for i in $(seq 1 60); do
             if curl -sf -b "omashu=${PAIR##*/}" "http://127.0.0.1:47880/api/poll?after=0" | jq -e .chat > /dev/null; then break; fi
@@ -150,7 +156,32 @@ jobs:
 
       # Slow runners: no GPU, so the page's campfire (drawn every frame) keeps the Simulator busy and
       # Maestro's driver sometimes takes minutes to come up (runs 46802139213, 46823149120).
+      # One real whisper alert on the real app, held open, filmed twice: calm (Reduce Motion) and with iOS's own motion.
+      - name: Film a held whisper
+        if: inputs.clip
+        timeout-minutes: 60
+        run: |
+          set +e
+          mkdir -p "$OUT/clip"; chmod +x .maestro/laptop.sh
+          t() { ( cd "$OUT/shots" && maestro --device "$UDID" test -e PAIR="$PAIR" -e CONTROL="$CONTROL" "$GITHUB_WORKSPACE/.maestro/$1.yaml" --test-output-dir "$OUT/maestro/$2" --debug-output "$OUT/maestro/$2-debug" ); }
+          film() {
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/clip/$2.mp4" & local R=$!
+            sleep 3; t "clip/$1" "$2"; echo "$2 exit $?"; kill -INT $R; wait $R
+          }
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          t 01-pair-home pair || t 01-pair-home pair-again
+          film lock lock-calm; film banner banner-calm
+          xcrun simctl shutdown "$UDID"
+          defaults write "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/com.apple.Accessibility" ReduceMotionEnabled -bool false
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null; sleep 20
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          film lock lock-motion; film banner banner-motion
+          xcrun simctl spawn "$UDID" defaults read com.bowgull.omahome omahome.log | tail -40
+          cat "$OUT/logs/clip-laptop.log"; ls -la "$OUT/clip"
+          exit 0
+
       - name: Run the Maestro flows
+        if: ${{ !inputs.clip }}
         timeout-minutes: 80
         run: |
           set +e
@@ -187,7 +218,7 @@ jobs:
           exit $FAILED
 
       - name: The page's console in the real app
-        if: always()
+        if: ${{ always() && !inputs.clip }}
         timeout-minutes: 15
         continue-on-error: true
         run: |
