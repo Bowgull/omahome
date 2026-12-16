@@ -21,28 +21,27 @@ name: The quiet card - locked, held, Wave, a new place, unlock and lock again, s
     visible: ".*Freewind Post.*"
     timeout: 30000
 - takeScreenshot: card-1-locked
-# locked, the screen is dimmed and takes no touches: the home key wakes it (and only wakes it)
-- pressKey: home
-- extendedWaitUntil:
-    visible: "never there"
-    timeout: 1200
-    optional: true
-- takeScreenshot: card-2-awake
-- longPressOn:
-    point: "45%, 78%"
-- extendedWaitUntil:
-    visible: "never there"
-    timeout: 1500
-    optional: true
-- takeScreenshot: card-3-held
-# iOS draws these buttons where Maestro can't read them: Wave by its place
-- tapOn:
-    point: "42%, 26%"
-- extendedWaitUntil:
-    visible: "never there"
-    timeout: 2500
-    optional: true
-- takeScreenshot: card-4-after-wave
+# one touch on the wallpaper wakes it, and the hold comes right behind: a pause in between and it dozes off again. Twice, like the whisper
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          point: "50%, 45%"
+      - longPressOn:
+          point: "45%, 78%"
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 1500
+          optional: true
+      - takeScreenshot: card-3-held
+      # iOS draws these buttons where Maestro can't read them: Wave by its place
+      - tapOn:
+          point: "42%, 26%"
+      - extendedWaitUntil:
+          visible: "never there"
+          timeout: 2500
+          optional: true
+      - takeScreenshot: card-4-after-wave
 - extendedWaitUntil:
     visible: ".*Freewind Post.*"
     timeout: 30000
