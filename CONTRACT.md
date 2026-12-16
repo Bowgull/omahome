@@ -96,4 +96,14 @@ No push service and no ntfy: the app waits on the laptop itself. Home Wi-Fi only
 - While the app is on screen it shows no alerts. `path` is a deep link, as above; a tap fires `open`.
 - A whisper with `reply` gets three buttons when held: Reply (text), One sec, Invite. They use `POST /api/send`.
 - `OmaApp.alerts()` → `{state:'on'|'off'|'ask'}`: does iOS allow alerts. `OmaApp.alertsOn()` asks, or opens the iPhone's settings.
-- The lock card from 2026-12-01 is no longer started by the page.
+
+## App 1.2: hold any alert, and the quiet card (2026-12-16, sheets 132 and 133)
+
+- `next` takes `card=<rev>` (empty at first). With it the answer also has `card:{title,body,rev}|null` (null = WoW is
+  closed), answers at once when the card changed, and titles come without the coloured dot. Without it: as before.
+- An alert may have `held:{look, panel:{name,tag?,col?,line,pic?}, asks?}`. `look` is whisper, party, guild, sold, level
+  or attack: its icon, its buttons. `asks[<button>]` is exactly what that button posts to `/api/send`; `reply` gets his
+  words in `text`. Nothing is sent without a press.
+- Paths: `chat/defense` (the area's defense chat), `talents`, `sold`, `open` (the last page). A chat path opens with the
+  mic already listening.
+- The app starts, changes and ends the card by itself. `OmaApp.live()` is gone.

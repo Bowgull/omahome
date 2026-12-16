@@ -11,9 +11,13 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
 
     private struct Alert: Decodable {
         let id: Double; let kind: String; let title: String; let body: String; let path: String
-        let name: String?; let cls: String?; let reply: Bool?
+        let name: String?; let cls: String?; let reply: Bool?; let held: Held?
     }
-    private struct Answer: Decodable { let last: Double; let wow: Bool; let alerts: [Alert] }
+    /// What holding it open shows and sends (sheet 133). The laptop writes all of it.
+    private struct Held: Decodable { let look: String; let panel: Panel; let asks: [String: Ask]? }
+    private struct Panel: Decodable { let name: String; let tag: String?; let col: String?; let line: String; let pic: String? }
+    private struct Ask: Codable { let to: String?; let act: String?; let name: String?; let num: Int?; let text: String? }
+    private struct Answer: Decodable { let last: Double; let wow: Bool; let alerts: [Alert]; let card: OmaCard.Says? }
 
     private let center = UNUserNotificationCenter.current()
     private let net: URLSession = {
@@ -32,12 +36,20 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
     func start() {
         center.delegate = self
         let reply = UNTextInputNotificationAction(identifier: "reply", title: "Reply", options: [], icon: .init(templateImageName: "act-reply"),
-                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Whisper")
-        let sec = UNNotificationAction(identifier: "sec", title: "One sec", options: [], icon: .init(templateImageName: "act-sec"))
-        let invite = UNNotificationAction(identifier: "invite", title: "Invite", options: [], icon: .init(templateImageName: "act-invite"))
+                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Message")
+        func key(_ id: String, _ title: String, opens: Bool = false) -> UNNotificationAction {
+            UNNotificationAction(identifier: id, title: title, options: opens ? [.foreground] : [], icon: .init(templateImageName: "act-\(id)"))
+        }
+        func kind(_ id: String, _ keys: [UNNotificationAction]) -> UNNotificationCategory { UNNotificationCategory(identifier: id, actions: keys, intentIdentifiers: []) }
+        let talk = key("talk", "Talk", opens: true), sec = key("sec", "One sec")
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: "whisper", actions: [reply, sec, invite], intentIdentifiers: []),
-            UNNotificationCategory(identifier: "whisper-look", actions: [], intentIdentifiers: []),   // only half a name: nothing to send to
+            kind("whisper", [talk, reply, sec, key("invite", "Invite")]),
+            kind("whisper-look", [talk]),                      // only half a name: nothing to send to
+            kind("party", [talk, reply, sec, key("way", "On my way")]),
+            kind("guild", [talk, reply, key("grats", "Grats")]),
+            kind("sold", [key("gold", "See my gold", opens: true)]),
+            kind("level", [key("tal", "See talents", opens: true), key("guild", "Tell guild")]),
+            kind("attack", [talk, key("help", "Need help"), key("many", "How many?"), key("guild", "Ask guild")]),
         ])
         let c = NotificationCenter.default
         c.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.front() }
@@ -75,6 +87,7 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
     private func front() {
         OmaAwake.shared.stop()
         idleSince = nil; awaySince = nil; gaveUp = false
+        Task { @MainActor in OmaCard.shared.front() }
         center.removeAllDeliveredNotifications()             // he is here now
     }
     /// Still in front for a moment: the best time to start the silence. Not while the mic is open (its permission question lands here too).
@@ -112,17 +125,19 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
     private func turn() async {
         guard let b = OmaHomeStore.base, !b.isEmpty, let k = OmaHomeStore.key, !k.isEmpty, await status() == .authorized else { await nap(5); return }
         let asked = cursor
-        guard let a = await ask(b, k, after: asked) else { await tired(away: true, wow: false); await nap(5); return }
+        let card = await OmaCard.shared.rev
+        guard let a = await ask(b, k, after: asked, card: card) else { await tired(away: true, wow: false); await nap(5); return }
         if a.last > asked || asked == 0 { cursor = a.last }
         await tired(away: false, wow: a.wow)
+        await OmaCard.shared.show(a.wow ? a.card : nil)
         for x in a.alerts { await show(x) }
         if a.alerts.isEmpty && asked == 0 { return }
         if a.alerts.isEmpty { await nap(0.2) }
     }
     private func nap(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
 
-    private func ask(_ base: String, _ key: String, after: Double) async -> Answer? {
-        guard let u = URL(string: "\(base)/api/omahome/next?after=\(String(format: "%.0f", after))") else { return nil }
+    private func ask(_ base: String, _ key: String, after: Double, card: String) async -> Answer? {
+        guard let u = URL(string: "\(base)/api/omahome/next?after=\(String(format: "%.0f", after))&card=\(card)") else { return nil }
         var r = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 40)
         r.setValue("omashu=\(key)", forHTTPHeaderField: "Cookie")
         guard let (d, resp) = try? await net.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
@@ -139,6 +154,7 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         if gone || closed {
             if !gaveUp { OmaHomeLog.add(gone ? "laptop gone: no longer waiting" : "WoW closed: no longer waiting") }
             gaveUp = true; OmaAwake.shared.stop()
+            Task { @MainActor in await OmaCard.shared.end() }   // nobody keeps it right any more
         } else { hold() }
     }
 
@@ -150,21 +166,34 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         c.title = a.title; c.body = a.body
         c.sound = UNNotificationSound(named: UNNotificationSoundName("oma-chime.wav"))
         c.threadIdentifier = a.kind == "other" ? "omahome" : a.path
-        c.userInfo = ["path": a.path, "name": a.name ?? "", "cls": a.cls ?? "", "said": a.body]
-        if a.kind == "whisper" { c.categoryIdentifier = a.reply == true ? "whisper" : "whisper-look" }
-        if let p = await picture(a.cls), let at = try? UNNotificationAttachment(identifier: "class", url: p) { c.attachments = [at] }
+        var info: [String: Any] = ["path": a.path, "name": a.name ?? "", "cls": a.cls ?? "", "said": a.body]
+        if let h = a.held {
+            c.categoryIdentifier = h.look == "whisper" && a.reply != true ? "whisper-look" : h.look
+            info["look"] = h.look; info["pname"] = h.panel.name; info["tag"] = h.panel.tag ?? ""; info["col"] = h.panel.col ?? ""; info["line"] = h.panel.line
+            if let asks = h.asks, let d = try? JSONEncoder().encode(asks) { info["asks"] = d }
+            // the first picture is the small one iOS shows; the other goes on the wood
+            if let k = icon(h.look), let at = try? UNNotificationAttachment(identifier: "kind", url: k) { c.attachments.append(at) }
+            if let p = await picture(h.panel.pic), let at = try? UNNotificationAttachment(identifier: "pic", url: p) { c.attachments.append(at) }
+        }
+        c.userInfo = info
         do { try await center.add(UNNotificationRequest(identifier: "oma-\(String(format: "%.0f", a.id))", content: c, trigger: nil)) }
         catch { OmaHomeLog.add("an alert didn't show: \(error.localizedDescription)") }
     }
 
-    /// The class picture comes from the laptop once and stays on the phone (no game art in this public repo).
-    /// iOS moves the file it is given, so it gets a copy.
-    private func picture(_ cls: String?) async -> URL? {
-        guard let cls, cls.range(of: "^[A-Z]{4,12}$", options: .regularExpression) != nil, let b = OmaHomeStore.base, let k = OmaHomeStore.key else { return nil }
-        let name = "classicon_\(cls.lowercased()).jpg", fm = FileManager.default
+    /// The icon for its kind, from the app itself. iOS moves the file it is given, so it gets a fresh one.
+    private func icon(_ look: String) -> URL? {
+        guard let d = UIImage(named: "kind-\(look)")?.pngData() else { return nil }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png")
+        return (try? d.write(to: u)) == nil ? nil : u
+    }
+
+    /// A class, item or talent picture comes from the laptop once and stays on the phone (no game art in this public repo).
+    private func picture(_ path: String?) async -> URL? {
+        guard let path, path.range(of: "^/(book/icons|api/item)/[A-Za-z0-9_-]{1,80}[.]jpg$", options: .regularExpression) != nil, let b = OmaHomeStore.base, let k = OmaHomeStore.key else { return nil }
+        let name = path.dropFirst().replacingOccurrences(of: "/", with: "-"), fm = FileManager.default
         let kept = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
         if !fm.fileExists(atPath: kept.path) {
-            guard let u = URL(string: "\(b)/book/icons/\(name)") else { return nil }
+            guard let u = URL(string: b + path) else { return nil }
             var r = URLRequest(url: u, timeoutInterval: 3); r.setValue("omashu=\(k)", forHTTPHeaderField: "Cookie")
             guard let (d, resp) = try? await net.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200, UIImage(data: d) != nil else { return nil }
             try? d.write(to: kept)
@@ -182,15 +211,14 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler done: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let name = info["name"] as? String ?? "", path = info["path"] as? String ?? ""
+        let asks = (info["asks"] as? Data).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: [String: Any]] } ?? [:]
         var ask: [String: Any]?, what = ""
         switch response.actionIdentifier {
+        case "talk", "gold", "tal", UNNotificationDefaultActionIdentifier: if let u = URL(string: path) { OmaAppPlugin.open(u) }   // a chat opens with the mic on
         case "reply":
             let text = ((response as? UNTextInputNotificationResponse)?.userText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty { ask = ["to": "whisper", "name": name, "text": text]; what = text }
-        case "sec": ask = ["to": "whisper", "name": name, "text": "one sec"]; what = "one sec"
-        case "invite": ask = ["act": "invite", "name": name]; what = "the invite"
-        case UNNotificationDefaultActionIdentifier: if let u = URL(string: path) { OmaAppPlugin.open(u) }
-        default: break
+            if !text.isEmpty, var a = asks["reply"] { a["text"] = text; ask = a; what = text }
+        case let id: if let a = asks[id] { ask = a; what = a["text"] as? String ?? "The invite" }
         }
         guard let ask else { done(); return }
         Task { @MainActor in
@@ -198,7 +226,7 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
             OmaHomeLog.add("lock-screen \(response.actionIdentifier) -> \(code)")   // never what was said
             if code != 200 {
                 let c = UNMutableNotificationContent()
-                c.title = "Didn’t send to \(name)"; c.body = what; c.userInfo = ["path": path]
+                c.title = name.isEmpty ? "Didn’t send" : "Didn’t send to \(name)"; c.body = what; c.userInfo = ["path": path]
                 try? await self.center.add(UNNotificationRequest(identifier: "oma-failed", content: c, trigger: nil))
             }
             done()

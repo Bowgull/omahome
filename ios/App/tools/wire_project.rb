@@ -7,7 +7,7 @@ app = project.targets.find { |t| t.name == 'App' } or raise 'no App target'
 group = project.main_group.find_subpath('App', false) or raise 'no App group'
 
 APP_FILES = %w[AppViewController.swift OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift
-               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaTake.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift OmaAlerts.swift]
+               OmaSpeechPlugin.swift OmaSpeechAnalyzer.swift OmaTake.swift OmaMousePlugin.swift OmaMousePacket.swift OmaAppPlugin.swift OmaAlerts.swift OmaCard.swift]
 SHARED = %w[OmaHomeStore.swift OmaHomeAttributes.swift OmaHomeIntents.swift]
 GONE = %w[OmaHomeLive.swift TalkTestController.swift]   # the spike's files, removed 2026-12-01
 GONE.each do |f|
@@ -82,6 +82,6 @@ unless look
   embed = app.copy_files_build_phases.find { |e| e.name == 'Embed Foundation Extensions' }
   embed.add_file_reference(look.product_reference).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
-project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['MARKETING_VERSION'] = '1.1'; c.build_settings['CURRENT_PROJECT_VERSION'] = '2' } }
+project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['MARKETING_VERSION'] = '1.2'; c.build_settings['CURRENT_PROJECT_VERSION'] = '3' } }
 project.save
 puts "wired: App has #{app.source_build_phase.files.count} sources, OmaHomeActivity has #{widget.source_build_phase.files.count}"

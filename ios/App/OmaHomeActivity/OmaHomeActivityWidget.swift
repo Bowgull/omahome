@@ -1,62 +1,33 @@
 import ActivityKit
-import AppIntents
 import SwiftUI
 import WidgetKit
 
-// OmaHome's lock-screen card (mockup 70, i-lock-real): a big gold Talk key and a small parchment Reload key, no text
-// beyond "Talk". Talk opens omahome://talk (Apple only lets recording start with the app open); Reload runs
-// ReloadWowIntent without opening the app.
-private let gold = LinearGradient(colors: [Color(red: 1, green: 0.886, blue: 0.627), Color(red: 0.91, green: 0.663, blue: 0.235), Color(red: 0.659, green: 0.392, blue: 0.102)], startPoint: .top, endPoint: .bottom)
-private let parch = Color(red: 0.906, green: 0.847, blue: 0.706)
-private let ink = Color(red: 0.165, green: 0.078, blue: 0.02)
-private let edge = Color(red: 0.227, green: 0.133, blue: 0.071)
-
+// The quiet lock-screen card (sheet 132): the fire, his level and place. No buttons; a tap opens the app on its last page.
 struct OmaHomeActivityWidget: Widget {
+    private func fire(_ size: CGFloat) -> some View {
+        Image("fire").resizable().frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size / 4))
+    }
+    private func words(_ c: ActivityViewContext<OmaHomeAttributes>) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(c.state.title).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+            // no word from the laptop for a while: don't claim he is still there
+            Text(c.isStale ? "Tap to open" : c.state.body).font(.system(size: 16)).lineLimit(1)
+        }
+        .foregroundStyle(.white)
+    }
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: OmaHomeAttributes.self) { _ in
-            HStack(spacing: 10) {
-                Link(destination: URL(string: "omahome://talk")!) {
-                    HStack(spacing: 10) {
-                        Image("mic").interpolation(.none).resizable().frame(width: 48, height: 46)
-                        Text("Talk").font(.system(size: 19, weight: .heavy, design: .rounded)).foregroundStyle(ink)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 62)
-                    .background(gold, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(edge, lineWidth: 2))
-                }
-                .layoutPriority(2)
-                Button(intent: ReloadWowIntent()) {
-                    Image("reload").interpolation(.none).resizable().frame(width: 36, height: 36)
-                        .frame(width: 92, height: 62)
-                        .background(parch, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(edge, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(12)
-            .activityBackgroundTint(Color.black.opacity(0.45))
-        } dynamicIsland: { _ in
+        ActivityConfiguration(for: OmaHomeAttributes.self) { c in
+            HStack(spacing: 12) { fire(40); words(c); Spacer(minLength: 0) }
+                .padding(13)
+                .activityBackgroundTint(Color(red: 0.17, green: 0.125, blue: 0.137).opacity(0.6))
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(URL(string: "omahome://open"))
+        } dynamicIsland: { c in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 10) {
-                        Link(destination: URL(string: "omahome://talk")!) {
-                            Text("Talk").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(ink)
-                                .frame(maxWidth: .infinity, minHeight: 48).background(gold, in: RoundedRectangle(cornerRadius: 14))
-                        }
-                        Button(intent: ReloadWowIntent()) {
-                            Image("reload").interpolation(.none).resizable().frame(width: 28, height: 28)
-                                .frame(width: 72, height: 48).background(parch, in: RoundedRectangle(cornerRadius: 14))
-                        }.buttonStyle(.plain)
-                    }
-                }
-            } compactLeading: {
-                Image("mic").interpolation(.none).resizable().frame(width: 20, height: 19)
-            } compactTrailing: {
-                Image("reload").interpolation(.none).resizable().frame(width: 16, height: 16)
-            } minimal: {
-                Image("mic").interpolation(.none).resizable().frame(width: 18, height: 17)
-            }
-            .widgetURL(URL(string: "omahome://talk"))
+                DynamicIslandExpandedRegion(.leading) { fire(40) }
+                DynamicIslandExpandedRegion(.center) { words(c) }
+            } compactLeading: { fire(22) } compactTrailing: { EmptyView() } minimal: { fire(22) }
+            .widgetURL(URL(string: "omahome://open"))
         }
     }
 }

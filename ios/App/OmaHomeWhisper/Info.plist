@@ -16,7 +16,7 @@
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>UNNotificationExtensionCategory</key>
-			<array><string>whisper</string><string>whisper-look</string></array>
+			<array><string>whisper</string><string>whisper-look</string><string>party</string><string>guild</string><string>sold</string><string>level</string><string>attack</string></array>
 			<key>UNNotificationExtensionDefaultContentHidden</key><true/>
 			<key>UNNotificationExtensionInitialContentSizeRatio</key><real>0.29</real>
 			<key>UNNotificationExtensionUserInteractionEnabled</key><false/>

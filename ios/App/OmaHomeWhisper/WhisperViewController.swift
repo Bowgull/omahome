@@ -2,10 +2,11 @@ import UIKit
 import UserNotifications
 import UserNotificationsUI
 
-// A whisper held open on the lock screen (sheet 116): wood, the class picture in a brass ring, the name in its class
-// colour, the words in a chat bubble. The buttons under it are Apple's; the app makes them (OmaAlerts).
+// Any alert held open on the lock screen (sheets 116 and 133). Chats: wood, the class picture in a brass ring, the name
+// in its class colour, the words in a chat bubble. The rest: a square picture and a plain line. The buttons under it are Apple's; the app makes them (OmaAlerts).
 final class WhisperViewController: UIViewController, UNNotificationContentExtension {
     private let face = UIImageView(), name = UILabel(), words = UILabel(), bubble = UIView()
+    private var edges: [NSLayoutConstraint] = []              // the bubble's room round the words
     private static let brass = UIColor(red: 0.784, green: 0.588, blue: 0.18, alpha: 1), edge = UIColor(red: 0.039, green: 0.024, blue: 0.016, alpha: 1)
     private static let classes: [String: UInt32] = ["WARRIOR": 0xC69B6D, "PALADIN": 0xF48CBA, "HUNTER": 0xAAD372, "ROGUE": 0xFFF468, "PRIEST": 0xFFFFFF,
                                                     "SHAMAN": 0x0070DD, "MAGE": 0x3FC7EB, "WARLOCK": 0x8788EE, "DRUID": 0xFF7C0A]
@@ -24,7 +25,9 @@ final class WhisperViewController: UIViewController, UNNotificationContentExtens
         for v in [wood, line, face, name, bubble] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
         words.translatesAutoresizingMaskIntoConstraints = false; bubble.addSubview(words)
         let bottom = view.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: 20); bottom.priority = .defaultHigh
-        NSLayoutConstraint.activate([
+        edges = [words.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 9), words.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -9),
+                 words.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 14), words.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -14)]
+        NSLayoutConstraint.activate(edges + [
             wood.topAnchor.constraint(equalTo: view.topAnchor), wood.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             wood.leadingAnchor.constraint(equalTo: view.leadingAnchor), wood.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             line.topAnchor.constraint(equalTo: view.topAnchor), line.heightAnchor.constraint(equalToConstant: 3),
@@ -35,19 +38,25 @@ final class WhisperViewController: UIViewController, UNNotificationContentExtens
             name.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -16),
             bubble.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 6), bubble.leadingAnchor.constraint(equalTo: name.leadingAnchor),
             bubble.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -16),
-            words.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 9), words.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -9),
-            words.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 14), words.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -14),
             bottom,
         ])
     }
 
     func didReceive(_ notification: UNNotification) {
-        let c = notification.request.content, who = c.userInfo["name"] as? String ?? "", cls = c.userInfo["cls"] as? String ?? ""
+        let c = notification.request.content, i = c.userInfo, look = i["look"] as? String ?? "whisper", chat = ["whisper", "party", "guild"].contains(look)
+        let who = i["pname"] as? String ?? i["name"] as? String ?? "", cls = i["cls"] as? String ?? "", tag = i["tag"] as? String ?? ""
+        let col = UInt32((i["col"] as? String ?? "").dropFirst(), radix: 16) ?? 0xD6DDE6
         let t = NSMutableAttributedString(string: who, attributes: [.font: UIFont.systemFont(ofSize: 17, weight: .bold), .foregroundColor: Self.rgb(Self.classes[cls] ?? 0xF7EAD0)])
-        t.append(NSAttributedString(string: "  Whisper", attributes: [.font: UIFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: Self.rgb(0xFF80FF)]))
+        if !tag.isEmpty { t.append(NSAttributedString(string: "  " + tag, attributes: [.font: UIFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: Self.rgb(col)])) }
         name.attributedText = t
-        words.text = c.userInfo["said"] as? String ?? c.body
-        if let a = c.attachments.first, a.url.startAccessingSecurityScopedResource() {
+        words.text = i["line"] as? String ?? c.body
+        if !chat {
+            face.layer.cornerRadius = 7
+            bubble.backgroundColor = .clear; bubble.layer.borderWidth = 0
+            words.font = .systemFont(ofSize: 16); words.textColor = Self.rgb(0xE8D4A8)
+            for k in edges { k.constant = 0 }
+        }
+        if let a = c.attachments.first(where: { $0.identifier == "pic" }) ?? (chat ? nil : c.attachments.first), a.url.startAccessingSecurityScopedResource() {
             if let d = try? Data(contentsOf: a.url) { face.image = UIImage(data: d) }
             a.url.stopAccessingSecurityScopedResource()
         }

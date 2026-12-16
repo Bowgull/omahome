@@ -35,6 +35,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		9D782D38D601782135E9EAA7 /* OmaMousePacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F3FF1A3B9575B4B6E45F611 /* OmaMousePacket.swift */; };
 		A7A2A12E47599E942620B232 /* OmaHomeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B9D87C69129915978A012A /* OmaHomeControls.swift */; };
+		AC3DA8C12F5C883CF9ABE958 /* OmaCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D86801DE340209114175EF2A /* OmaCard.swift */; };
 		CBF5F96024A53217845DAFE2 /* OmaHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB914183A4EF45D6A348BD7E /* OmaHomeStore.swift */; };
 		DC04CD1AB1BD74AABE318832 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 453C00733AD58FB9ED3A4BA9 /* Assets.xcassets */; };
 		DC720FD26E0EC65299A4A8A2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C7735FEA3DE263ACB2798BA /* Foundation.framework */; };
@@ -105,6 +106,7 @@
 		C0E48CAD2B0AE5A9BF10F70C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D09C620A8D94C6107A5539DF /* OmaHomeAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeAttributes.swift; sourceTree = "<group>"; };
 		D4B9D87C69129915978A012A /* OmaHomeControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaHomeControls.swift; sourceTree = "<group>"; };
+		D86801DE340209114175EF2A /* OmaCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaCard.swift; sourceTree = "<group>"; };
 		E4C33F2EA22A94D0B634FEB4 /* OmaHomeActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OmaHomeActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E8CE615987BF2A414DAD5FA4 /* OmaMousePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmaMousePlugin.swift; sourceTree = "<group>"; };
 		F141FED9CD538E6429D0D571 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -205,6 +207,7 @@
 				0F844D874B923F88024FBE50 /* OmaAppPlugin.swift */,
 				F843F6B23B4A9018DA867307 /* OmaAlerts.swift */,
 				2E969D31EA00F2A61554380A /* oma-chime.wav */,
+				D86801DE340209114175EF2A /* OmaCard.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -388,6 +391,7 @@
 				9D782D38D601782135E9EAA7 /* OmaMousePacket.swift in Sources */,
 				69B3DE9F02C60A2EED35A0C5 /* OmaAppPlugin.swift in Sources */,
 				E22A9D4EA4D91979B4FCAD8D /* OmaAlerts.swift in Sources */,
+				AC3DA8C12F5C883CF9ABE958 /* OmaCard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -447,7 +451,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OmaHomeActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -456,7 +460,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -472,7 +476,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OmaHomeWhisper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -481,7 +485,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeWhisper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -606,7 +610,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = OmaHome;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -614,7 +618,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -629,7 +633,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = OmaHome;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -637,7 +641,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -652,7 +656,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OmaHomeActivity/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -661,7 +665,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeActivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -678,7 +682,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OmaHomeWhisper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -687,7 +691,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bowgull.omahome.OmaHomeWhisper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
