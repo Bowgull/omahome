@@ -104,8 +104,8 @@ No push service and no ntfy: the app waits on the laptop itself. Home Wi-Fi only
 - An alert may have `held:{look, panel:{name,tag?,col?,line,pic?}, asks?}`. `look` is whisper, party, guild, sold, level
   or attack: its icon, its buttons. `asks[<button>]` is exactly what that button posts to `/api/send`; `reply` gets his
   words in `text`. Nothing is sent without a press.
-- Paths: `chat/defense` (the area's defense chat), `talents`, `sold`, `open` (the last page). A chat path opens with the
-  mic already listening.
+- Paths: `chat/defense` (the area's defense chat), `talents`, `sold`, `open` (the last page). A chat path opens
+  the chat, mic off; the Talk button sends `talk/chat/<kind>/<name>`, which opens it listening (app 1.4, 2026-12-17).
 - The app starts, changes and ends the card by itself. `OmaApp.live()` is gone.
 
 ## App 1.3: hold the quiet card (2026-12-16, sheet 140)

@@ -231,7 +231,7 @@ final class OmaAlerts: NSObject, UNUserNotificationCenterDelegate {
         let card = response.notification.request.identifier == OmaCard.id
         switch response.actionIdentifier {
         case UNNotificationDismissActionIdentifier: if card { Task { @MainActor in OmaCard.shared.swiped() } }
-        case "talk", "gold", "tal", UNNotificationDefaultActionIdentifier: if let u = URL(string: path) { OmaAppPlugin.open(u) }   // a chat opens with the mic on
+        case "talk", "gold", "tal", UNNotificationDefaultActionIdentifier: if let u = URL(string: path) { OmaAppPlugin.open(u, talk: response.actionIdentifier == "talk") }   // a tap opens the chat to read; Talk opens it listening
         case "reply":
             let text = ((response as? UNTextInputNotificationResponse)?.userText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty, var a = asks["reply"] { a["text"] = text; ask = a; what = text }

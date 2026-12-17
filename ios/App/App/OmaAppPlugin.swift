@@ -28,8 +28,10 @@ public class OmaAppPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// From SceneDelegate (main thread), cold start or warm.
-    static func open(_ url: URL) {
-        guard let p = path(of: url) else { return }
+    /// `talk`: an alert's Talk button, the same chat with the mic on.
+    static func open(_ url: URL, talk: Bool = false) {
+        guard let to = path(of: url) else { return }
+        let p = talk && to.hasPrefix("chat/") ? "talk/\(to)" : to
         OmaHomeLog.add("open \(p)")
         if let s = shared { s.notifyListeners("open", data: ["path": p], retainUntilConsumed: true) } else { pending.append(p) }
     }
