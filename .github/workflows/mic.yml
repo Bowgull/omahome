@@ -1,0 +1,31 @@
+name: mic test
+on: { push: { branches: [mic-test] } }
+permissions: { contents: read }
+jobs:
+  mic:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Speak the lines
+        run: |
+          mkdir wav; i=0
+          while IFS= read -r l; do i=$((i+1)); for v in Samantha Daniel Fred; do say -v $v -o wav/$(printf %02d $i)-$v.aiff "$l" && afconvert -f WAVE -d LEI16@16000 -c 1 wav/$(printf %02d $i)-$v.aiff wav/$(printf %02d $i)-$v.wav; done; done < mic/lines.txt
+          rm -f wav/*.aiff; ls wav | wc -l
+          python3 - <<'P'
+          import glob,wave,array,random
+          random.seed(1)
+          for f in glob.glob('wav/*.wav'):
+              w=wave.open(f);p=w.getparams();a=array.array('h',w.readframes(p.nframes));w.close()
+              g=(sum(x*x for x in a)/max(1,len(a)))**.5*.13;pad=[0]*4800;n=0;o=[]
+              for x in pad+list(a)+pad:
+                  n=.85*n+random.gauss(0,g);o.append(max(-32768,min(32767,int(x*.6+n))))
+              w=wave.open(f,'wb');w.setparams(p);w.writeframes(array.array('h',o).tobytes());w.close()
+          P
+      - name: Listen
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          swiftc -parse-as-library -O mic/test.swift -o t && ./t | tee out.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mic, path: out.txt, retention-days: 3 }
